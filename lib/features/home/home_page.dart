@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../data/app_services.dart';
 import '../../domain/home_picks.dart';
 import '../../domain/planning.dart';
 import '../../domain/recipe.dart';
 import '../../l10n/app_localizations.dart';
 import '../planning/planning_providers.dart';
 import '../recipes/list/recipe_views.dart';
+import '../recipes/new_recipe_menu.dart';
 import '../recipes/recipe_photo.dart';
 import '../recipes/recipe_providers.dart';
 import 'home_layout.dart';
@@ -98,28 +98,20 @@ class HomePage extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.text, {this.action});
+  const _Header(this.text);
 
   final String text;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-          ?action,
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        text,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
       ),
     );
   }
@@ -159,17 +151,42 @@ class _Today extends ConsumerWidget {
       context.go('/planning');
     }
 
+    // Une carte par recette ; les notes d'un créneau (accompagnements) vont
+    // sous la recette ; un créneau de notes seules fait une carte.
+    final cards = <({PlannedMeal meal, String slot, List<String> extras})>[];
+    for (final slotId in {for (final m in meals) m.slotId}) {
+      final ofSlot = [
+        for (final m in meals)
+          if (m.slotId == slotId) m,
+      ];
+      final notes = [
+        for (final m in ofSlot)
+          if (!m.isRecipe) m.note,
+      ];
+      final withRecipe = [
+        for (final m in ofSlot)
+          if (m.isRecipe) m,
+      ];
+      final slot = names[slotId] ?? '';
+      if (withRecipe.isEmpty) {
+        cards.add((
+          meal: ofSlot.first,
+          slot: slot,
+          extras: notes.skip(1).toList(),
+        ));
+      } else {
+        for (final (i, m) in withRecipe.indexed) {
+          cards.add((meal: m, slot: slot, extras: i == 0 ? notes : const []));
+        }
+      }
+    }
+
     return Column(
       key: const ValueKey('home-today'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(
           '${l10n.homeToday} · ${DateFormat.MMMMEEEEd(locale).format(today)}',
-          action: TextButton(
-            key: const ValueKey('home-open-planning'),
-            onPressed: openPlanning,
-            child: Text(l10n.homeOpenPlanning),
-          ),
         ),
         if (meals.isEmpty)
           Padding(
@@ -194,46 +211,141 @@ class _Today extends ConsumerWidget {
             ),
           )
         else
-          for (final meal in meals)
-            ListTile(
-              key: ValueKey('home-meal-${meal.id}'),
-              leading: SizedBox.square(
-                dimension: 48,
-                child: ClipRRect(
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: cards.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final (:meal, :slot, :extras) = cards[i];
+                final recipe = recipes[meal.recipeId];
+                return _TodayCard(
+                  key: ValueKey('home-meal-${meal.id}'),
+                  slot: [
+                    slot,
+                    if (meal.isLeftovers) l10n.leftovers,
+                  ].join(' · '),
+                  title: meal.isRecipe
+                      ? (meal.recipeTitle.trim().isEmpty
+                            ? l10n.untitledRecipe
+                            : meal.recipeTitle)
+                      : meal.note,
+                  extras: extras,
+                  photo: recipe?.mainPhoto,
+                  isNote: !meal.isRecipe,
+                  // L'heure du repas : la recette s'ouvre d'un geste.
+                  onTap: meal.isRecipe && recipe != null
+                      ? () => context.push('/recettes/${meal.recipeId}')
+                      : openPlanning,
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Un repas du jour, en petite carte : la photo, le créneau, la recette et
+/// ses accompagnements. Bordée, sans fond gris.
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({
+    super.key,
+    required this.slot,
+    required this.title,
+    required this.extras,
+    required this.photo,
+    required this.isNote,
+    required this.onTap,
+  });
+
+  final String slot;
+  final String title;
+  final List<String> extras;
+  final String? photo;
+  final bool isNote;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SizedBox(
+      width: 200,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: meal.isRecipe
-                      ? RecipePhoto(
-                          photo: recipes[meal.recipeId]?.mainPhoto,
-                          decodeWidth: 144,
-                          iconSize: 22,
-                        )
-                      : ColoredBox(
-                          color: theme.colorScheme.secondaryContainer,
-                          child: Icon(
-                            Icons.sticky_note_2_outlined,
-                            color: theme.colorScheme.onSecondaryContainer,
+                  child: SizedBox.square(
+                    dimension: 56,
+                    child: isNote
+                        ? ColoredBox(
+                            color: scheme.secondaryContainer,
+                            child: Icon(
+                              Icons.sticky_note_2_outlined,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                          )
+                        : RecipePhoto(
+                            photo: photo,
+                            decodeWidth: 192,
+                            iconSize: 26,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        slot.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      Text(
+                        title,
+                        maxLines: extras.isEmpty ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (extras.isNotEmpty)
+                        Text(
+                          '+ ${extras.join(', ')}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
+                    ],
+                  ),
                 ),
-              ),
-              title: Text(
-                meal.isRecipe
-                    ? (meal.recipeTitle.trim().isEmpty
-                          ? l10n.untitledRecipe
-                          : meal.recipeTitle)
-                    : meal.note,
-              ),
-              subtitle: Text(
-                [
-                  names[meal.slotId] ?? '',
-                  if (meal.isLeftovers) l10n.leftovers,
-                ].join(' · '),
-              ),
-              onTap: meal.isRecipe && recipes.containsKey(meal.recipeId)
-                  ? () => context.push('/recettes/${meal.recipeId}')
-                  : openPlanning,
+              ],
             ),
-      ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -241,12 +353,6 @@ class _Today extends ConsumerWidget {
 /// Les fonctions fréquentes, d'un geste.
 class _Shortcuts extends ConsumerWidget {
   const _Shortcuts();
-
-  Future<void> _newRecipe(BuildContext context, WidgetRef ref) async {
-    final recipe = await ref.read(recipeRepositoryProvider).create();
-    if (!context.mounted) return;
-    await context.push('/recettes/${recipe.id}/modifier?nouvelle=1');
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -272,13 +378,7 @@ class _Shortcuts extends ConsumerWidget {
                 'new',
                 Icons.add,
                 l10n.newRecipe,
-                () => _newRecipe(context, ref),
-              ),
-              shortcut(
-                'import',
-                Icons.download_outlined,
-                l10n.homeImport,
-                () => context.push('/recettes/importer'),
+                () => showNewRecipeMenu(context, ref),
               ),
               shortcut(
                 'planner',

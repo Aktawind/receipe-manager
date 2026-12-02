@@ -20,6 +20,8 @@ void main() {
 
     await tester.tap(find.text('Nouvelle recette'));
     await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('new-recipe-vide')));
+    await settle(tester);
 
     await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Crêpes');
     await scrollTo(tester, field('ingredients'));
@@ -152,6 +154,8 @@ Pour la pâte :
     await app.pump(tester);
 
     await tester.tap(find.text('Nouvelle recette'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('new-recipe-vide')));
     await settle(tester);
     await goBack(tester);
 

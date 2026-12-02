@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/durations.dart';
 import '../../data/app_services.dart';
 import '../../domain/planning.dart';
 import '../../domain/recipe.dart';
@@ -9,7 +8,6 @@ import '../../domain/recipe_stats.dart';
 import '../../l10n/app_localizations.dart';
 import '../classification/labels_providers.dart';
 import '../recipes/list/recipe_views.dart';
-import '../recipes/rating_stars.dart';
 import '../recipes/recipe_providers.dart';
 
 /// Tout le planning (pour compter les recettes planifiées).
@@ -17,9 +15,9 @@ final _allMealsProvider = FutureProvider.autoDispose<List<PlannedMeal>>(
   (ref) => ref.watch(planningRepositoryProvider).getAllMeals(),
 );
 
-/// Les statistiques : chiffres clés, puis des barres (une seule teinte) par
-/// catégorie, saison, statut, les plus planifiées, les mieux notées et les
-/// ingrédients les plus utilisés.
+/// Les statistiques : trois chiffres clés (recettes, à tester, de saison),
+/// puis des barres (une seule teinte) : les plus planifiées, par catégorie,
+/// saison et statut, les ingrédients les plus utilisés.
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -64,16 +62,11 @@ class StatsPage extends ConsumerWidget {
                 24 + MediaQuery.paddingOf(context).bottom,
               ),
               children: [
-                // Trois chiffres par ligne (plus sur tablette), tous de la même
-                // taille.
+                // Trois chiffres clés, de la même taille.
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 600 ? 5 : 3;
-                    final width =
-                        (constraints.maxWidth - 8 * (columns - 1)) / columns;
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    final width = (constraints.maxWidth - 2 * 8) / 3;
+                    return Row(
                       children: [
                         _Tile(
                           width: width,
@@ -81,27 +74,21 @@ class StatsPage extends ConsumerWidget {
                           value: '${stats.total}',
                           label: l10n.statsRecipes,
                         ),
+                        const SizedBox(width: 8),
                         _Tile(
                           width: width,
-                          value: '${stats.favorites}',
-                          label: l10n.homeFavorites,
+                          key: const ValueKey('stats-to-test'),
+                          value: '${stats.toTest}',
+                          label: l10n.statusToTest,
                         ),
-                        if (stats.averageMinutes case final m?)
-                          _Tile(
-                            width: width,
-                            value: formatMinutes(l10n, m),
-                            label: l10n.statsAverageTime,
-                          ),
+                        const SizedBox(width: 8),
                         _Tile(
                           width: width,
-                          key: const ValueKey('stats-planned'),
-                          value: '${stats.plannedLast30}',
-                          label: l10n.statsPlannedLast30,
-                        ),
-                        _Tile(
-                          width: width,
-                          value: '${stats.neverPlanned}',
-                          label: l10n.statsNeverPlanned,
+                          key: const ValueKey('stats-in-season'),
+                          value: '${stats.inSeason}',
+                          label: stats.seasonName == null
+                              ? l10n.statsInSeason
+                              : l10n.statsInSeasonNamed(stats.seasonName!),
                         ),
                       ],
                     );
@@ -162,17 +149,6 @@ class StatsPage extends ConsumerWidget {
                         (name: e.name, count: e.count, onTap: null),
                     ],
                   ),
-                if (stats.bestRated.isNotEmpty) ...[
-                  _Title(l10n.statsBestRated),
-                  for (final r in stats.bestRated)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: Text(recipeTitle(l10n, r)),
-                      trailing: RatingStars(rating: r.rating ?? 0),
-                      onTap: () => openRecipe(context, r),
-                    ),
-                ],
               ],
             ),
     );

@@ -323,71 +323,7 @@
     }
   },
   "minutesUnit": "min",
-  "importRecipeKeeper": "Importer depuis Recipe Keeper",
-  "importRecipeKeeperSubtitle": "Le fichier ZIP exporté par Recipe Keeper",
-  "rkNotAnExport": "Ce fichier n’est pas un export de Recipe Keeper. Dans Recipe Keeper : Paramètres → Exporter les recettes.",
-  "rkReading": "Lecture du fichier…",
-  "rkPreviewFound": "{count, plural, =0{Aucune recette trouvée dans ce fichier.} =1{1 recette trouvée dans ce fichier.} other{{count} recettes trouvées dans ce fichier.}}",
-  "@rkPreviewFound": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkPreviewToAdd": "{count, plural, =0{Aucune recette à importer.} =1{1 recette à importer.} other{{count} recettes à importer.}}",
-  "@rkPreviewToAdd": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkPreviewPresent": "{count, plural, =1{1 est déjà dans l’application : elle est ignorée, rien n’est écrasé.} other{{count} sont déjà dans l’application : elles sont ignorées, rien n’est écrasé.}}",
-  "@rkPreviewPresent": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkPreviewSameTitle": "{count, plural, =1{1 recette a le même titre qu’une recette existante : elle est importée quand même, tu pourras supprimer le doublon ensuite.} other{{count} recettes ont le même titre qu’une recette existante : elles sont importées quand même, tu pourras supprimer les doublons ensuite.}}",
-  "@rkPreviewSameTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkPreviewIssues": "{count, plural, =1{1 point à vérifier sera signalé dans le rapport.} other{{count} points à vérifier seront signalés dans le rapport.}}",
-  "@rkPreviewIssues": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkImportAction": "Importer",
-  "rkDoneTitle": "Import terminé",
-  "rkDoneIssues": "À vérifier",
-  "rkDoneSameTitle": "Même titre qu’une recette existante",
   "close": "Fermer",
-  "rkDoneAdded": "{count, plural, =0{Aucune recette ajoutée.} =1{1 recette ajoutée.} other{{count} recettes ajoutées.}}",
-  "@rkDoneAdded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "rkDoneSkipped": "{count, plural, =1{1 recette ignorée (déjà présente).} other{{count} recettes ignorées (déjà présentes).}}",
-  "@rkDoneSkipped": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "statusToTest": "À tester",
   "statusValidated": "Validée",
   "statusToImprove": "À améliorer",
@@ -890,7 +826,6 @@
   "textSizeLarge": "Grand",
   "textSizeExtraLarge": "Très grand",
   "webImportTitle": "Importer une recette",
-  "webImportMenu": "Importer une recette",
   "webImportUrl": "Adresse de la page",
   "webImportPaste": "Coller",
   "webImportRead": "Lire la recette",
@@ -1034,14 +969,14 @@
       "count": {"type": "int"}
     }
   },
-  "removeChecked": "Retirer les cochés",
+  "removeChecked": "Supprimer les cochés",
   "productRemoved": "« {name} » retiré de la liste",
   "@productRemoved": {
     "placeholders": {
       "name": {"type": "String"}
     }
   },
-  "checkedRemoved": "{count, plural, =1{1 produit retiré} other{{count} produits retirés}}",
+  "checkedRemoved": "{count, plural, =1{1 produit supprimé} other{{count} produits supprimés}}",
   "@checkedRemoved": {
     "placeholders": {
       "count": {"type": "int"}
@@ -1134,19 +1069,13 @@
   "mealDate": "Date",
   "plannerNoLimit": "Sans limite",
   "plannerTime": "Temps disponible",
-  "plannerFewerWeeks": "Une semaine de moins",
-  "plannerMoreWeeks": "Une semaine de plus",
-  "plannerPreviousWeek": "Semaine précédente",
-  "plannerNextWeek": "Semaine suivante",
-  "plannerPartlyPlanned": "Déjà prévu certaines semaines",
+  "plannerPartlyPlanned": "Déjà prévu certains jours",
   "mealSlotCategories": "Types de plat proposés",
   "mealSlotAllCategories": "Tous les types de plat",
   "mealSlotCategoriesHint": "Le planificateur ne propose que des recettes de ces catégories pour ce créneau. Rien de coché : toutes.",
   "productRecipes": "Pour les recettes",
   "backToToday": "Revenir à aujourd'hui",
   "plannerPeriod": "Période",
-  "plannerFirstWeek": "À partir de la semaine du",
-  "plannerWeekCount": "Nombre de semaines",
   "plannerRange": "Du {from} au {to}",
   "@plannerRange": {
     "placeholders": {
@@ -1173,10 +1102,8 @@
     }
   },
   "homeToday": "Aujourd'hui",
-  "homeOpenPlanning": "Planning",
   "homeNothingToday": "Rien de prévu aujourd'hui.",
   "homeShortcuts": "Raccourcis",
-  "homeImport": "Importer",
   "homeShoppingLists": "Listes de courses",
   "homeFavorites": "Favoris",
   "homeFavoritesEmpty": "Touche ♡ sur une recette pour la retrouver ici.",
@@ -1197,9 +1124,6 @@
   "statsTitle": "Statistiques",
   "statsEmpty": "Les statistiques apparaîtront avec tes premières recettes.",
   "statsRecipes": "recettes",
-  "statsAverageTime": "temps moyen",
-  "statsPlannedLast30": "repas prévus en 30 jours",
-  "statsNeverPlanned": "jamais planifiées",
   "statsMostPlanned": "Les plus planifiées",
   "statsByCategory": "Par catégorie",
   "statsNoCategory": "Sans catégorie",
@@ -1208,7 +1132,6 @@
   "statsByStatus": "Par statut",
   "statsIngredients": "Ingrédients les plus utilisés",
   "statsInRecipes": "Nombre de recettes qui en contiennent (sel, poivre et basiques à part)",
-  "statsBestRated": "Les mieux notées",
   "ratingValue": "{value} étoiles sur 5",
   "@ratingValue": {
     "placeholders": {"value": {"type": "String"}}
@@ -1291,5 +1214,38 @@
   "booksSort": "Trier",
   "booksSortTitle": "Par titre",
   "booksSortAuthor": "Par auteur",
-  "booksSortRecipes": "Par nombre de recettes"
+  "booksSortRecipes": "Par nombre de recettes",
+  "filterMissing": "À compléter",
+  "filterMissingHint": "Les recettes à qui il manque tout ce qui est coché.",
+  "missingCategory": "Sans catégorie",
+  "missingSeason": "Sans saison",
+  "missingStatus": "Sans statut",
+  "newRecipeWeb": "Depuis une page web",
+  "newRecipeWebHint": "Coller l'adresse d'un site de recettes",
+  "newRecipeText": "Depuis un texte",
+  "newRecipeTextHint": "Coller une recette (message, réponse d'IA…)",
+  "newRecipePhoto": "Depuis une photo",
+  "newRecipePhotoHint": "Photographier la page d'un livre",
+  "newRecipeEmpty": "Recette vide",
+  "newRecipeEmptyHint": "Tout saisir soi-même",
+  "mealNoRecipeToTest": "Aucune recette « à tester » pour l'instant.",
+  "tomorrow": "Demain",
+  "planRecipe": "Planifier",
+  "planRecipeDay": "Quel jour ?",
+  "planRecipeOtherDay": "Autre jour",
+  "planRecipeSlot": "Quel repas ?",
+  "plannedRecipe": "Ajoutée au planning : {slot}, {day}",
+  "@plannedRecipe": {
+    "placeholders": {"slot": {"type": "String"}, "day": {"type": "String"}}
+  },
+  "plannerStart": "À partir du",
+  "plannerDayCount": "Nombre de jours",
+  "plannerFewerDays": "Un jour de moins",
+  "plannerMoreDays": "Un jour de plus",
+  "plannerOutsidePeriod": "Pas dans la période",
+  "removeCheckedCount": "{count, plural, =0{Supprimer les cochés} =1{Supprimer le produit coché} other{Supprimer les {count} produits cochés}}",
+  "@removeCheckedCount": {"placeholders": {"count": {"type": "int"}}},
+  "statsInSeason": "De saison",
+  "statsInSeasonNamed": "De saison ({season})",
+  "@statsInSeasonNamed": {"placeholders": {"season": {"type": "String"}}}
 }

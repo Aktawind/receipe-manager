@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recettes/domain/ingredient_text.dart';
 import 'package:recettes/domain/planning.dart';
+import 'package:recettes/domain/recipe.dart';
 
 import '../helpers/test_app.dart';
 
@@ -84,6 +85,53 @@ void main() {
     meals = await _meals(app, tester);
     expect(meals, hasLength(2));
     expect(find.text('Restaurant'), findsOneWidget);
+  });
+
+  testWidgets('ajouter un repas : l’onglet « À tester »', (tester) async {
+    final app = await open(tester);
+    await tester.runAsync(() async {
+      final repo = app.services.recipes;
+      final soup = await repo.create();
+      await repo.save(
+        soup.copyWith(title: 'Soupe thaïe', status: () => RecipeStatus.toTest),
+      );
+    });
+    await settle(tester);
+    await tester.tap(
+      find.byKey(ValueKey('planning-add-${_key(monday)}-$dinner')),
+    );
+    await settle(tester);
+    expect(find.text('Quiche lorraine'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('meal-kind-to-test')));
+    await settle(tester);
+    // Seulement les recettes à tester.
+    expect(find.text('Quiche lorraine'), findsNothing);
+    await tester.tap(find.text('Soupe thaïe'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('meal-save')));
+    await settle(tester);
+    expect((await _meals(app, tester)).single.recipeTitle, 'Soupe thaïe');
+  });
+
+  testWidgets('planifier depuis la fiche d’une recette', (tester) async {
+    final app = await open(tester);
+    await tester.tap(find.text('Recettes').last);
+    await settle(tester);
+    await tester.tap(find.text('Quiche lorraine'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('recipe-plan')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('plan-tomorrow')));
+    await tester.tap(find.byKey(ValueKey('plan-slot-$lunch')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('plan-save')));
+    await settle(tester);
+    expect(find.textContaining('Ajoutée au planning : Déjeuner'), findsOne);
+
+    final meal = (await _meals(app, tester)).single;
+    expect(meal.day, DateTime(today.year, today.month, today.day + 1));
+    expect(meal.slotId, lunch);
+    expect((meal.recipeTitle, meal.servings), ('Quiche lorraine', 6));
   });
 
   testWidgets('restes, glisser-déposer, retirer', (tester) async {

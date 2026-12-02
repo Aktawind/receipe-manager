@@ -72,6 +72,26 @@ class FakeScanner implements PageScanner {
 }
 
 void main() {
+  testWidgets('« Nouvelle recette » : chaque choix ouvre le bon onglet', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final app = (await tester.runAsync(TestApp.create))!;
+    await app.pump(tester);
+    for (final (choice, shown) in [
+      ('texte', 'text-import-field'),
+      ('photo', 'photo-import-scan'),
+      ('web', 'web-import-url'),
+    ]) {
+      await tester.tap(find.byKey(const ValueKey('recipe-new')));
+      await settle(tester);
+      await tester.tap(find.byKey(ValueKey('new-recipe-$choice')));
+      await settle(tester);
+      expect(find.byKey(ValueKey(shown)), findsOneWidget, reason: choice);
+      await goBack(tester);
+    }
+  });
+
   testWidgets('importer une page : aperçu, puis la recette est créée', (
     tester,
   ) async {
@@ -85,8 +105,7 @@ void main() {
     ))!;
     await app.pump(tester);
 
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.enterText(
       find.byKey(const ValueKey('web-import-url')),
       'Regarde ça : https://cuisine.exemple.fr/tarte !',
@@ -136,8 +155,7 @@ void main() {
       ),
     ))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.enterText(
       find.byKey(const ValueKey('web-import-url')),
       'https://cuisine.exemple.fr/vide',
@@ -156,8 +174,7 @@ void main() {
     usePhoneSize(tester);
     final app = (await tester.runAsync(TestApp.create))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.tap(find.byKey(const ValueKey('import-mode-text')));
     await settle(tester);
     await tester.enterText(
@@ -209,8 +226,7 @@ Ajoutez un zeste de citron.''',
     usePhoneSize(tester);
     final app = (await tester.runAsync(TestApp.create))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.tap(find.byKey(const ValueKey('import-mode-text')));
     await settle(tester);
     await tester.enterText(
@@ -248,8 +264,7 @@ Pour 8 personnes
       ),
     ))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.tap(find.byKey(const ValueKey('import-mode-photo')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('photo-import-scan')));
@@ -285,8 +300,7 @@ Pour 8 personnes
       ),
     ))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.tap(find.byKey(const ValueKey('import-mode-photo')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('photo-import-scan')));
@@ -309,8 +323,7 @@ Pour 8 personnes
       ),
     ))!;
     await app.pump(tester);
-    await tester.tap(find.byKey(const ValueKey('web-import-open')));
-    await settle(tester);
+    await openWebImport(tester);
     await tester.tap(find.byKey(const ValueKey('import-mode-photo')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('photo-import-scan')));
@@ -405,4 +418,12 @@ class _UnavailableScanner extends FakeScanner {
         PageScanError.unavailable,
         'unavailable : MlKitException code 13 : Erreur',
       );
+}
+
+/// « Nouvelle recette » → « Depuis une page web ».
+Future<void> openWebImport(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('recipe-new')));
+  await settle(tester);
+  await tester.tap(find.byKey(const ValueKey('new-recipe-web')));
+  await settle(tester);
 }
