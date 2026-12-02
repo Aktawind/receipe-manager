@@ -10,7 +10,6 @@ import '../recipes/recipe_providers.dart';
 import '../sync/sync_page.dart';
 import '../sync/sync_providers.dart';
 import 'backup_actions.dart';
-import 'recipe_keeper_actions.dart';
 
 final _packageInfoProvider = FutureProvider<PackageInfo>(
   (ref) => PackageInfo.fromPlatform(),
@@ -31,6 +30,20 @@ class SettingsPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.navSettings)),
       body: ListView(
         children: [
+          // La synchronisation en premier : c'est le réglage le plus utilisé.
+          ListTile(
+            key: const ValueKey('settings-sync'),
+            leading: sync.enabled
+                ? AccountAvatar(state: sync, radius: 16)
+                : const Icon(Icons.cloud_sync_outlined),
+            title: Text(l10n.syncTitle),
+            subtitle: Text(
+              sync.email == null
+                  ? l10n.syncSubtitle
+                  : l10n.syncSubtitleOn(sync.email!),
+            ),
+            onTap: () => context.push('/reglages/synchronisation'),
+          ),
           _SectionTitle(l10n.settingsAppearance),
           ListTile(
             leading: const Icon(Icons.palette_outlined),
@@ -99,24 +112,6 @@ class SettingsPage extends ConsumerWidget {
             title: Text(l10n.importBackup),
             subtitle: Text(l10n.importBackupSubtitle),
             onTap: () => BackupActions(context, ref).import(),
-          ),
-          ListTile(
-            leading: const Icon(Icons.restaurant_menu),
-            title: Text(l10n.importRecipeKeeper),
-            subtitle: Text(l10n.importRecipeKeeperSubtitle),
-            onTap: () => RecipeKeeperActions(context, ref).import(),
-          ),
-          ListTile(
-            leading: sync.enabled
-                ? AccountAvatar(state: sync, radius: 16)
-                : const Icon(Icons.cloud_sync_outlined),
-            title: Text(l10n.syncTitle),
-            subtitle: Text(
-              sync.email == null
-                  ? l10n.syncSubtitle
-                  : l10n.syncSubtitleOn(sync.email!),
-            ),
-            onTap: () => context.push('/reglages/synchronisation'),
           ),
           ListTile(
             leading: const Icon(Icons.category_outlined),

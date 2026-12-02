@@ -6,6 +6,10 @@ import 'recipe.dart';
 /// Toutes les recettes, ou seulement les favorites.
 enum QuickFilter { all, favorites }
 
+/// Ce qui manque à une recette pas encore rangée : pour retrouver celles qui
+/// n'ont pas de catégorie, de saison ou de statut.
+enum MissingInfo { category, season, status }
+
 enum RecipeSort {
   title,
   added,
@@ -95,8 +99,60 @@ class RecipeFilter {
     this.times = const TimeLimits(),
     this.equipmentIds = const {},
     this.ingredients = const IngredientCriteria(),
+    this.missing = const {},
     this.sort = RecipeSort.title,
   });
+
+  /// Le filtre écrit en JSON (le filtre gardé sur l'appareil, les recherches
+  /// enregistrées) ; lu avec indulgence par [fromJson].
+  Map<String, Object?> toJson() => {
+    'favorites': quick == QuickFilter.favorites,
+    'labels': labelIds.toList(),
+    'statuses': [for (final s in statuses) s.code],
+    'total': times.total,
+    'prep': times.prep,
+    'cook': times.cook,
+    'equipment': equipmentIds.toList(),
+    'all': ingredients.all,
+    'any': ingredients.any,
+    'none': ingredients.none,
+    if (missing.isNotEmpty) 'missing': [for (final m in missing) m.name],
+    'sort': sort.name,
+  };
+
+  /// Un champ inconnu ou absent prend sa valeur neutre ; le tri manuel (qui
+  /// dépend d'une collection) redevient le tri par titre.
+  static RecipeFilter fromJson(Map<Object?, Object?> json) {
+    List<String> strings(String key) => [
+      for (final v in (json[key] is List ? json[key] as List : const []))
+        if (v is String) v,
+    ];
+    int? number(String key) => json[key] is int ? json[key] as int : null;
+    final sort = RecipeSort.values.asNameMap()[json['sort']];
+    final missing = MissingInfo.values.asNameMap();
+    return RecipeFilter(
+      quick: json['favorites'] == true
+          ? QuickFilter.favorites
+          : QuickFilter.all,
+      labelIds: strings('labels').toSet(),
+      statuses: {
+        for (final code in strings('statuses')) ?RecipeStatus.fromCode(code),
+      },
+      times: TimeLimits(
+        total: number('total'),
+        prep: number('prep'),
+        cook: number('cook'),
+      ),
+      equipmentIds: strings('equipment').toSet(),
+      ingredients: IngredientCriteria(
+        all: strings('all'),
+        any: strings('any'),
+        none: strings('none'),
+      ),
+      missing: {for (final name in strings('missing')) ?missing[name]},
+      sort: sort == null || sort == RecipeSort.manual ? RecipeSort.title : sort,
+    );
+  }
 
   final QuickFilter quick;
   final Set<String> labelIds;
@@ -109,6 +165,10 @@ class RecipeFilter {
   /// vide = pas de filtre.
   final Set<String> equipmentIds;
   final IngredientCriteria ingredients;
+
+  /// Seulement les recettes à qui il manque tout cela (« sans catégorie » et
+  /// « sans saison » : ni l'une ni l'autre) ; vide = pas de filtre.
+  final Set<MissingInfo> missing;
   final RecipeSort sort;
 
   bool get isActive =>
@@ -117,7 +177,8 @@ class RecipeFilter {
       statuses.isNotEmpty ||
       times.isActive ||
       equipmentIds.isNotEmpty ||
-      ingredients.isActive;
+      ingredients.isActive ||
+      missing.isNotEmpty;
 
   /// Une recette doit-elle être lue en détail (ingrédients, matériel) pour
   /// appliquer ce filtre ?
@@ -130,6 +191,7 @@ class RecipeFilter {
       times.count +
       (equipmentIds.isEmpty ? 0 : 1) +
       ingredients.count +
+      missing.length +
       (quick == QuickFilter.all ? 0 : 1);
 
   /// Les recettes de [recipes] (triées par titre) qui répondent au filtre,
@@ -150,6 +212,9 @@ class RecipeFilter {
       if (relevance != null && !relevance.containsKey(r.id)) return false;
       if (quick == QuickFilter.favorites && !r.isFavorite) return false;
       if (statuses.isNotEmpty && !statuses.contains(r.status)) {
+        return false;
+      }
+      if (missing.contains(MissingInfo.status) && r.status != null) {
         return false;
       }
       if (!times.accepts(r)) return false;
@@ -196,6 +261,22 @@ class RecipeFilter {
       final wanted = _expanded(entry.value, labels);
       shown = shown
           .where((r) => (links[r.id]?.keys ?? const []).any(wanted.contains))
+          .toList();
+    }
+
+    // Sans catégorie, sans saison : aucun élément de cette famille.
+    final kindOf = {for (final l in labels) l.id: l.kind};
+    for (final (info, kind) in [
+      (MissingInfo.category, LabelKind.category),
+      (MissingInfo.season, LabelKind.season),
+    ]) {
+      if (!missing.contains(info)) continue;
+      shown = shown
+          .where(
+            (r) => !(links[r.id]?.keys ?? const []).any(
+              (id) => kindOf[id] == kind,
+            ),
+          )
           .toList();
     }
 
@@ -263,6 +344,7 @@ class RecipeFilter {
     TimeLimits? times,
     Set<String>? equipmentIds,
     IngredientCriteria? ingredients,
+    Set<MissingInfo>? missing,
     RecipeSort? sort,
   }) => RecipeFilter(
     quick: quick ?? this.quick,
@@ -271,6 +353,7 @@ class RecipeFilter {
     times: times ?? this.times,
     equipmentIds: equipmentIds ?? this.equipmentIds,
     ingredients: ingredients ?? this.ingredients,
+    missing: missing ?? this.missing,
     sort: sort ?? this.sort,
   );
 }

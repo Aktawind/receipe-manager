@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../data/app_services.dart';
 import '../../domain/recipe.dart';
 import '../../domain/recipe_filter.dart';
 import '../../l10n/app_localizations.dart';
 import 'list/filter_sheet.dart';
 import 'list/recipe_views.dart';
+import 'new_recipe_menu.dart';
 import 'recipe_providers.dart';
 
 class RecipesPage extends ConsumerStatefulWidget {
@@ -52,12 +51,6 @@ class _RecipesPageState extends ConsumerState<RecipesPage> {
     _searchController.text = query;
     _searchController.selection = TextSelection.collapsed(offset: query.length);
     ref.read(recipeSearchProvider.notifier).set(query);
-  }
-
-  Future<void> _createRecipe() async {
-    final recipe = await ref.read(recipeRepositoryProvider).create();
-    if (!mounted) return;
-    unawaited(context.push('/recettes/${recipe.id}/modifier?nouvelle=1'));
   }
 
   @override
@@ -113,19 +106,14 @@ class _RecipesPageState extends ConsumerState<RecipesPage> {
             ),
             onPressed: () => showRecipeFilterSheet(context),
           ),
-          IconButton(
-            key: const ValueKey('web-import-open'),
-            tooltip: l10n.webImportMenu,
-            icon: const Icon(Icons.add_link),
-            onPressed: () => context.push('/recettes/importer'),
-          ),
           const _DisplayMenu(),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         // Pas d'animation partagée : les onglets gardent chacun leur bouton.
         heroTag: null,
-        onPressed: _createRecipe,
+        key: const ValueKey('recipe-new'),
+        onPressed: () => showNewRecipeMenu(context, ref),
         icon: const Icon(Icons.add),
         label: Text(l10n.newRecipe),
       ),

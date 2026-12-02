@@ -145,4 +145,55 @@ void main() {
       ['Tarte', 'Gratin'],
     );
   });
+
+  test('à compléter : sans catégorie, sans saison, sans statut', () {
+    final labels = [
+      label('Plats', LabelKind.category),
+      label('Viandes', LabelKind.category, parent: 'Plats'),
+      label('Hiver', LabelKind.season),
+      label('Noël', LabelKind.collection),
+    ];
+    final links = {
+      'Crêpes': {'Hiver': 0},
+      'Gratin': {'Viandes': 0, 'Hiver': 0},
+      'Salade': {'Noël': 0},
+    };
+    List<String> missing(Set<MissingInfo> what) => ids(
+      RecipeFilter(missing: what).apply(recipes, labels: labels, links: links),
+    );
+    // Une sous-catégorie compte comme une catégorie ; une collection non.
+    expect(missing({MissingInfo.category}), ['Crêpes', 'Salade', 'Tarte']);
+    expect(missing({MissingInfo.season}), ['Salade', 'Tarte']);
+    expect(missing({MissingInfo.status}), ['Crêpes', 'Salade', 'Tarte']);
+    // Plusieurs cases : il manque tout cela à la fois.
+    expect(missing({MissingInfo.category, MissingInfo.season}), [
+      'Salade',
+      'Tarte',
+    ]);
+    expect(const RecipeFilter(missing: {MissingInfo.status}).activeCount, 1);
+  });
+
+  test('le filtre s’écrit et se relit (gardé sur l’appareil)', () {
+    const filter = RecipeFilter(
+      quick: QuickFilter.favorites,
+      labelIds: {'Hiver'},
+      statuses: {RecipeStatus.toTest},
+      times: TimeLimits(total: 30),
+      equipmentIds: {'four'},
+      ingredients: IngredientCriteria(all: ['œuf'], none: ['porc']),
+      missing: {MissingInfo.season},
+      sort: RecipeSort.rating,
+    );
+    final read = RecipeFilter.fromJson(filter.toJson());
+    expect(read.toJson(), filter.toJson());
+    expect(read.missing, {MissingInfo.season});
+    // Un filtre abîmé ou d'une ancienne version : valeurs neutres.
+    expect(
+      RecipeFilter.fromJson({
+        'missing': ['inconnu'],
+        'sort': 'manual',
+      }).toJson(),
+      const RecipeFilter().toJson(),
+    );
+  });
 }

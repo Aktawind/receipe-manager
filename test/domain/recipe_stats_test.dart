@@ -110,7 +110,7 @@ void main() {
         (name: 'Hiver', count: 1),
         (name: null, count: 3),
       ]);
-      expect([for (final r in stats.bestRated) r.id], ['crêpes', 'cake']);
+      expect(stats.toTest, 1);
       // Œufs (œ ou oe, singulier ou pluriel) dans 3 recettes, farine dans 2 ;
       // le sel et un ingrédient d'une seule recette ne sont pas listés.
       expect(stats.ingredients.first.count, 3);
@@ -122,4 +122,40 @@ void main() {
       );
     },
   );
+
+  test('de saison : la saison en cours ou « Toute saison »', () {
+    final autumn = Label.idFor(LabelKind.season, 'Automne');
+    final winter = Label.idFor(LabelKind.season, 'Hiver');
+    final all = Label.idFor(LabelKind.season, 'Toute saison');
+    Label season(String id, String name) => Label(
+      id: id,
+      kind: LabelKind.season,
+      name: name,
+      createdAt: _date,
+      updatedAt: _date,
+    );
+    final stats = RecipeStats.compute(
+      recipes: [
+        recipe('potiron'),
+        recipe('raclette'),
+        recipe('pâtes'),
+        recipe('salade'),
+      ],
+      labels: [
+        season(autumn, 'Automne'),
+        season(winter, 'Hiver'),
+        season(all, 'Toute saison'),
+      ],
+      links: {
+        'potiron': [autumn],
+        'raclette': [winter],
+        'pâtes': [all],
+      },
+      meals: const [],
+      // Novembre : l'automne.
+      now: DateTime(2026, 11, 15),
+    );
+    expect(stats.inSeason, 2);
+    expect(stats.seasonName, 'Automne');
+  });
 }

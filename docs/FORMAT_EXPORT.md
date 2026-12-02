@@ -229,7 +229,7 @@ L'ordre des listes `ingredients` et `steps` est l'ordre d'affichage.
 | Champ | Type | Remarque |
 |---|---|---|
 | `savedSearches[].id` | texte | le même nom (à la casse près) donne le même identifiant sur tous les appareils |
-| `savedSearches[].search` | objet | texte cherché, filtres (`labels`, `statuses`, temps en minutes, `equipment`, ingrédients `all` / `any` / `none`) et tri ; un champ inconnu ou absent prend sa valeur neutre |
+| `savedSearches[].search` | objet | texte cherché, filtres (`labels`, `statuses`, temps en minutes, `equipment`, ingrédients `all` / `any` / `none`, `missing` : `category` / `season` / `status`, depuis la 1.1.3, absent quand vide) et tri ; un champ inconnu ou absent prend sa valeur neutre |
 
 ### Planning (version 10)
 

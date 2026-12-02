@@ -225,12 +225,12 @@ class _DayCard extends ConsumerWidget {
     return Card(
       key: ValueKey('planning-day-${PlannedMeal.dayKey(day)}'),
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-      // Aujourd'hui : une bordure et une teinte légère, pas un fond foncé.
-      color: today ? scheme.primary.withValues(alpha: 0.05) : null,
+      // Aujourd'hui : entouré, et « Aujourd'hui » à côté de la date ; pas de
+      // fond teinté.
       shape: today
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: scheme.primary.withValues(alpha: 0.6)),
+              side: BorderSide(color: scheme.primary, width: 2),
             )
           : null,
       child: Padding(
@@ -250,12 +250,39 @@ class _DayCard extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   widthFactor: 1,
-                  child: Text(
-                    title[0].toUpperCase() + title.substring(1),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: today ? scheme.primary : null,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title[0].toUpperCase() + title.substring(1),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: today ? scheme.primary : null,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (today) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          key: const ValueKey('planning-today-badge'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            l10n.today,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

@@ -516,6 +516,12 @@ s'il remplit tout ; pas d'emplacement ni de prêt.
 sans clé, et d'Open Library).
 1.1.2 : « Copier des produits » remplace « Transférer des produits » dans les listes de courses ;
 notes par demi-étoile (retours du 2026-11-18).
+1.1.3 (retours du 2026-12-02) : filtre gardé d'une fois sur l'autre et « À compléter » (sans
+catégorie / saison / statut) ; « Nouvelle recette » regroupe l'import et la recette vide ;
+« Planifier » depuis une recette, « À tester » à l'ajout d'un repas, planificateur à partir de
+n'importe quel jour et en nombre de jours ; aujourd'hui entouré au planning ; « Supprimer les
+cochés » plus visible ; statistiques réduites à trois chiffres ; Réglages sans Recipe Keeper,
+synchronisation en haut ; repas du jour en cartes compactes à l'accueil.
 
 ## Plus tard, si besoin
 

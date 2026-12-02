@@ -36,8 +36,16 @@ class _MealSheet extends ConsumerStatefulWidget {
   ConsumerState<_MealSheet> createState() => _MealSheetState();
 }
 
+/// Ce qu'on ajoute : une recette (toutes, ou seulement celles à tester) ou
+/// une note.
+enum _Kind { recipe, toTest, note }
+
 class _MealSheetState extends ConsumerState<_MealSheet> {
-  late var _isNote = widget.meal != null && !widget.meal!.isRecipe;
+  late var _kind = widget.meal != null && !widget.meal!.isRecipe
+      ? _Kind.note
+      : _Kind.recipe;
+
+  bool get _isNote => _kind == _Kind.note;
   late final _note = TextEditingController(text: widget.meal?.note ?? '');
   var _query = '';
   Recipe? _recipe;
@@ -92,7 +100,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     final key = normalizeForSearch(_query.trim());
     final shown = [
       for (final r in recipes)
-        if (key.isEmpty || normalizeForSearch(r.title).contains(key)) r,
+        if ((_kind != _Kind.toTest || r.status == RecipeStatus.toTest) &&
+            (key.isEmpty || normalizeForSearch(r.title).contains(key)))
+          r,
     ];
     final recipeChosen = _editing ? widget.meal!.isRecipe : _recipe != null;
     // La recette du repas : ses portions s'appellent peut-être « cake ».
@@ -145,7 +155,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         16,
         0,
         16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+        16 +
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -162,22 +174,40 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           Text(day, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
           if (!_editing)
-            SegmentedButton<bool>(
+            SegmentedButton<_Kind>(
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(
-                  value: false,
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: Text(l10n.mealRecipe),
+                  value: _Kind.recipe,
+                  label: Text(
+                    l10n.mealRecipe,
+                    key: const ValueKey('meal-kind-recipe'),
+                  ),
                 ),
                 ButtonSegment(
-                  value: true,
-                  icon: const Icon(Icons.sticky_note_2_outlined),
-                  label: Text(l10n.mealNote),
+                  value: _Kind.toTest,
+                  label: Text(
+                    l10n.statusToTest,
+                    key: const ValueKey('meal-kind-to-test'),
+                  ),
+                ),
+                ButtonSegment(
+                  value: _Kind.note,
+                  label: Text(
+                    l10n.mealNote,
+                    key: const ValueKey('meal-kind-note'),
+                  ),
                 ),
               ],
-              selected: {_isNote},
-              onSelectionChanged: (value) =>
-                  setState(() => _isNote = value.single),
+              selected: {_kind},
+              onSelectionChanged: (value) => setState(() {
+                _kind = value.single;
+                // Une recette choisie hors des « à tester » n'y est plus.
+                if (_kind == _Kind.toTest &&
+                    _recipe?.status != RecipeStatus.toTest) {
+                  _recipe = null;
+                }
+              }),
             ),
           const SizedBox(height: 12),
           if (_isNote || _editing && !widget.meal!.isRecipe)
@@ -211,6 +241,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               height: 260,
               child: ListView(
                 children: [
+                  if (shown.isEmpty && _kind == _Kind.toTest)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.mealNoRecipeToTest),
+                    ),
                   for (final recipe in shown)
                     ListTile(
                       key: ValueKey('meal-recipe-${recipe.id}'),

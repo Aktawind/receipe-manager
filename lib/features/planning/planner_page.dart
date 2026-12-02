@@ -50,9 +50,15 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   /// n'est pas choisie.
   List<PlannerSlot>? _slots;
 
-  /// Le lundi de la première semaine à prévoir, et le nombre de semaines.
-  late DateTime _start = ref.read(plannedWeekProvider);
-  var _weeks = 1;
+  /// Le premier jour à prévoir (n'importe quel jour), et le nombre de jours.
+  /// Au départ : aujourd'hui, ou le lundi de la semaine affichée au planning
+  /// si ce n'est pas la semaine en cours.
+  late DateTime _start = () {
+    final today = PlannedMeal.dayOf(DateTime.now());
+    final monday = ref.read(plannedWeekProvider);
+    return PlannedMeal.weekStart(today) == monday ? today : monday;
+  }();
+  var _days = 7;
   late Season _season = Season.of(_start);
   List<Recipe>? _recipes;
   List<_Proposal>? _proposals;
@@ -64,16 +70,44 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     super.dispose();
   }
 
-  DateTime _weekStart(int week) =>
-      DateTime(_start.year, _start.month, _start.day + 7 * week);
+  /// Les jours de la période, du premier au dernier.
+  List<DateTime> get _period => [
+    for (var i = 0; i < _days; i++)
+      DateTime(_start.year, _start.month, _start.day + i),
+  ];
 
-  DateTime _dayOf(int weekday, [int week = 0]) =>
-      DateTime(_start.year, _start.month, _start.day + 7 * week + weekday - 1);
+  DateTime get _end =>
+      DateTime(_start.year, _start.month, _start.day + _days - 1);
 
-  void _setStart(DateTime monday) {
-    _start = monday;
-    _season = Season.of(monday);
+  /// Le premier jour de la période qui tombe un [weekday] (1 = lundi).
+  DateTime _dayOf(int weekday) => DateTime(
+    _start.year,
+    _start.month,
+    _start.day + (weekday - _start.weekday) % 7,
+  );
+
+  /// Les jours de la période où se prend le repas [slot] (son jour de la
+  /// semaine) : aucun si la période est plus courte qu'une semaine.
+  List<DateTime> _daysOf(PlannerSlot slot) => [
+    for (final day in _period)
+      if (day.weekday == slot.weekday) day,
+  ];
+
+  void _setStart(DateTime day) {
+    _start = PlannedMeal.dayOf(day);
+    _season = Season.of(_start);
     _proposals = null;
+    _sortSlots(ref.read(mealSlotsProvider).value ?? const <MealSlot>[]);
+  }
+
+  Future<void> _pickStart() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _start,
+      firstDate: DateTime(_start.year - 1),
+      lastDate: DateTime(_start.year + 2),
+    );
+    if (picked != null) setState(() => _setStart(picked));
   }
 
   /// Les types de plat de chaque créneau, sous-catégories comprises.
@@ -127,24 +161,26 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     ];
   }
 
+  /// Dans l'ordre de la période : le jour du début d'abord.
   void _sortSlots(List<MealSlot> mealSlots) {
+    final slots = _slots;
+    if (slots == null) return;
     final order = {for (final s in mealSlots) s.id: s.position};
-    _slots!.sort((a, b) {
-      final byDay = a.weekday.compareTo(b.weekday);
+    int rank(PlannerSlot s) => (s.weekday - _start.weekday) % 7;
+    slots.sort((a, b) {
+      final byDay = rank(a).compareTo(rank(b));
       if (byDay != 0) return byDay;
       return (order[a.slotId] ?? 0).compareTo(order[b.slotId] ?? 0);
     });
   }
 
-  bool _isFilled(List<PlannedMeal> meals, PlannerSlot slot, int week) {
-    final day = _dayOf(slot.weekday, week);
-    return meals.any((m) => m.day == day && m.slotId == slot.slotId);
-  }
+  bool _isFilled(List<PlannedMeal> meals, PlannerSlot slot, DateTime day) =>
+      meals.any((m) => m.day == day && m.slotId == slot.slotId);
 
-  /// Le nombre de semaines où le repas est déjà prévu.
-  int _filledWeeks(List<PlannedMeal> meals, PlannerSlot slot) => [
-    for (var w = 0; w < _weeks; w++)
-      if (_isFilled(meals, slot, w)) w,
+  /// Le nombre de jours de la période où le repas est déjà prévu.
+  int _filledDays(List<PlannedMeal> meals, PlannerSlot slot) => [
+    for (final day in _daysOf(slot))
+      if (_isFilled(meals, slot, day)) day,
   ].length;
 
   Future<void> _propose(
@@ -156,9 +192,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         .read(recipeRepositoryProvider)
         .getAllWithDetails();
     final free = [
-      for (var w = 0; w < _weeks; w++)
+      for (final day in _period)
         for (final s in _slots!)
-          if (!_isFilled(meals, s, w)) (s, _dayOf(s.weekday, w)),
+          if (s.weekday == day.weekday && !_isFilled(meals, s, day)) (s, day),
     ];
     final picks = MealPlanner.propose(
       recipes,
@@ -329,9 +365,14 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     final setups = ref.watch(plannerSetupsProvider).value;
     // Lus au moment d'ajouter un accompagnement.
     ref.watch(sideDishesProvider);
+    // Les repas déjà prévus : chaque semaine que touche la période.
     final meals = [
-      for (var w = 0; w < _weeks; w++)
-        ...?ref.watch(weekMealsProvider(_weekStart(w))).value,
+      for (
+        var monday = PlannedMeal.weekStart(_start);
+        !monday.isAfter(_end);
+        monday = DateTime(monday.year, monday.month, monday.day + 7)
+      )
+        ...?ref.watch(weekMealsProvider(monday)).value,
     ];
     final collections = [
       for (final l in ref.watch(labelsProvider).value ?? const <Label>[])
@@ -356,7 +397,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     String proposalTitle(_Proposal p) =>
         '${DateFormat.MMMMEEEEd(locale).format(p.day)} · '
         '${slotNames[p.slot.slotId] ?? ''}';
-    final allPlanned = slots.every((s) => _filledWeeks(meals, s) == _weeks);
+    final allPlanned = slots.every(
+      (s) => _filledDays(meals, s) == _daysOf(s).length,
+    );
     final proposals = _proposals;
     final keptCount = proposals == null
         ? 0
@@ -375,59 +418,44 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           bottom: 24 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          // La période : la première semaine, et combien de semaines.
+          // La période : le premier jour (n'importe lequel), et combien de
+          // jours.
           _Header(l10n.plannerPeriod),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
-            child: Row(
-              children: [
-                Expanded(child: Text(l10n.plannerFirstWeek)),
-                IconButton(
-                  key: const ValueKey('planner-week-previous'),
-                  tooltip: l10n.plannerPreviousWeek,
-                  onPressed: () => setState(() => _setStart(_weekStart(-1))),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Text(
-                  DateFormat.MMMd(locale).format(_start),
-                  style: theme.textTheme.titleSmall,
-                ),
-                IconButton(
-                  key: const ValueKey('planner-week-next'),
-                  tooltip: l10n.plannerNextWeek,
-                  onPressed: () => setState(() => _setStart(_weekStart(1))),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+          ListTile(
+            key: const ValueKey('planner-start'),
+            leading: const Icon(Icons.event_outlined),
+            title: Text(l10n.plannerStart),
+            subtitle: Text(DateFormat.MMMMEEEEd(locale).format(_start)),
+            trailing: const Icon(Icons.edit_calendar_outlined),
+            onTap: _pickStart,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
             child: Row(
               children: [
-                Expanded(child: Text(l10n.plannerWeekCount)),
+                Expanded(child: Text(l10n.plannerDayCount)),
                 IconButton(
-                  key: const ValueKey('planner-weeks-less'),
-                  tooltip: l10n.plannerFewerWeeks,
-                  onPressed: _weeks > 1
+                  key: const ValueKey('planner-days-less'),
+                  tooltip: l10n.plannerFewerDays,
+                  onPressed: _days > 1
                       ? () => setState(() {
-                          _weeks--;
+                          _days--;
                           _proposals = null;
                         })
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
                 Text(
-                  '$_weeks',
-                  key: const ValueKey('planner-weeks'),
+                  '$_days',
+                  key: const ValueKey('planner-days'),
                   style: theme.textTheme.titleSmall,
                 ),
                 IconButton(
-                  key: const ValueKey('planner-weeks-more'),
-                  tooltip: l10n.plannerMoreWeeks,
-                  onPressed: _weeks < 8
+                  key: const ValueKey('planner-days-more'),
+                  tooltip: l10n.plannerMoreDays,
+                  onPressed: _days < 56
                       ? () => setState(() {
-                          _weeks++;
+                          _days++;
                           _proposals = null;
                         })
                       : null,
@@ -441,7 +469,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             child: Text(
               l10n.plannerRange(
                 DateFormat.MMMMEEEEd(locale).format(_start),
-                DateFormat.MMMMEEEEd(locale).format(_dayOf(7, _weeks - 1)),
+                DateFormat.MMMMEEEEd(locale).format(_end),
               ),
               key: const ValueKey('planner-range'),
               style: theme.textTheme.bodySmall?.copyWith(
@@ -482,7 +510,10 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               child: Text(l10n.plannerNoMeals),
             ),
           for (final (i, slot) in slots.indexed)
-            if (_filledWeeks(meals, slot) case final filled)
+            if ((_filledDays(meals, slot), _daysOf(slot).length) case (
+              final filled,
+              final count,
+            ))
               Padding(
                 key: ValueKey('planner-slot-$i'),
                 padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
@@ -494,20 +525,25 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                         children: [
                           Text(
                             slotTitle(slot),
-                            style: filled == _weeks
+                            style: filled == count
                                 ? theme.textTheme.bodyLarge?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   )
                                 : theme.textTheme.bodyLarge,
                           ),
-                          if (filled > 0)
+                          if (count == 0)
                             Text(
-                              filled == _weeks
+                              l10n.plannerOutsidePeriod,
+                              style: theme.textTheme.bodySmall,
+                            )
+                          else if (filled > 0)
+                            Text(
+                              filled == count
                                   ? l10n.plannerAlreadyPlanned
                                   : l10n.plannerPartlyPlanned,
                               style: theme.textTheme.bodySmall,
                             ),
-                          if (filled < _weeks && collections.isNotEmpty)
+                          if (filled < count && collections.isNotEmpty)
                             DropdownButton<String?>(
                               key: ValueKey('planner-collection-$i'),
                               value: slot.collectionId,
@@ -873,7 +909,16 @@ class _AddMealsDialogState extends State<_AddMealsDialog> {
               spacing: 6,
               runSpacing: 4,
               children: [
-                for (var d = 1; d <= 7; d++)
+                // Dans l'ordre de la période (le jour du début d'abord).
+                for (final d in [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                ]..sort((a, b) => widget.dayOf(a).compareTo(widget.dayOf(b))))
                   FilterChip(
                     key: ValueKey('planner-day-$d'),
                     label: Text(DateFormat.E(locale).format(widget.dayOf(d))),

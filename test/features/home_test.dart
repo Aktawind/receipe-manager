@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recettes/domain/planning.dart';
+import 'package:recettes/domain/recipe.dart';
 
 import '../helpers/test_app.dart';
 
@@ -42,6 +43,8 @@ void main() {
           servings: 4,
         );
         await planning.add(day: today, slotId: lunch, note: 'Cantine');
+        // Un accompagnement du dîner : sous la recette.
+        await planning.add(day: today, slotId: dinner, note: 'Salade verte');
       },
     );
     expect(find.text('Accueil'), findsWidgets);
@@ -52,13 +55,19 @@ void main() {
       find.byKey(const ValueKey('home-favorites')),
     );
     expect(todayTop.dy < favoritesTop.dy, isTrue);
-    // Le déjeuner avant le dîner (ordre des créneaux).
-    final cantine = tester.getTopLeft(find.text('Cantine')).dy;
-    final quiche = tester.getTopLeft(find.text('Quiche').first).dy;
+    // En petites cartes côte à côte : le déjeuner avant le dîner (ordre des
+    // créneaux), l'accompagnement sous la recette.
+    final cantine = tester.getTopLeft(find.text('Cantine')).dx;
+    final quiche = tester.getTopLeft(find.text('Quiche').first).dx;
     expect(cantine < quiche, isTrue);
-    expect(find.text('Déjeuner'), findsOneWidget);
+    expect(find.text('DÉJEUNER'), findsOneWidget);
+    expect(find.text('+ Salade verte'), findsOneWidget);
+    // Plus de lien vers le planning dans cette rubrique.
+    expect(find.byKey(const ValueKey('home-open-planning')), findsNothing);
 
     // Toucher la recette du jour ouvre sa fiche.
+    await tester.ensureVisible(find.text('Quiche').first);
+    await settle(tester);
     await tester.tap(find.text('Quiche').first);
     await settle(tester);
     expect(
@@ -99,7 +108,12 @@ void main() {
         final repo = app.services.recipes;
         for (final title in ['Quiche', 'Crêpes']) {
           final r = await repo.create();
-          await repo.save(r.copyWith(title: title));
+          await repo.save(
+            r.copyWith(
+              title: title,
+              status: title == 'Crêpes' ? () => RecipeStatus.toTest : null,
+            ),
+          );
           if (title == 'Quiche') {
             await app.services.planning.add(
               day: today,
@@ -126,7 +140,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('stats-planned')),
+        of: find.byKey(const ValueKey('stats-to-test')),
         matching: find.text('1'),
       ),
       findsOneWidget,
@@ -138,5 +152,14 @@ void main() {
       ),
       findsOneWidget,
     );
+    // Les recettes de saison : aucune n'a de saison ici.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('stats-in-season')),
+        matching: find.text('0'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Les mieux notées'), findsNothing);
   });
 }

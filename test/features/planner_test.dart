@@ -8,7 +8,13 @@ import '../helpers/test_app.dart';
 
 void main() {
   final today = PlannedMeal.dayOf(DateTime.now());
-  final monday = PlannedMeal.weekStart(today);
+  // La semaine prochaine : le planificateur part alors de son lundi.
+  final thisMonday = PlannedMeal.weekStart(today);
+  final monday = DateTime(
+    thisMonday.year,
+    thisMonday.month,
+    thisMonday.day + 7,
+  );
   final tuesday = DateTime(monday.year, monday.month, monday.day + 1);
   final dinner = DefaultMealSlots.idFor('Dîner');
 
@@ -28,6 +34,8 @@ void main() {
     });
     await app.pump(tester);
     await tester.tap(find.text('Planning').last);
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('planning-next')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('planning-planner')));
     await settle(tester);
@@ -70,19 +78,22 @@ void main() {
         .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
         .removeCurrentSnackBar();
     await settle(tester);
-    // Deux semaines.
-    await tester.tap(find.byKey(const ValueKey('planner-weeks-more')));
+    // Quatorze jours.
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.byKey(const ValueKey('planner-days-more')));
+      await tester.pump();
+    }
     await settle(tester);
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('planner-weeks'))).data,
-      '2',
+      tester.widget<Text>(find.byKey(const ValueKey('planner-days'))).data,
+      '14',
     );
     // Les dates couvertes sont écrites en clair.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('planner-range'))).data,
       startsWith('Du lundi'),
     );
-    expect(find.text('Déjà prévu certaines semaines'), findsOneWidget);
+    expect(find.text('Déjà prévu certains jours'), findsOneWidget);
 
     final propose = find.byKey(const ValueKey('planner-propose'));
     await scrollTo(tester, propose);
@@ -137,6 +148,56 @@ void main() {
     expect(recipe.servings, 4);
     expect(recipe.slotId, dinner);
     expect(meals.firstWhere((m) => !m.isRecipe).note, sideName);
+  });
+
+  testWidgets('trois jours à partir d’aujourd’hui, quel que soit le jour', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final app = (await tester.runAsync(TestApp.create))!;
+    await tester.runAsync(() async {
+      final repo = app.services.recipes;
+      for (final title in ['Gratin', 'Quiche', 'Risotto']) {
+        final r = await repo.create();
+        await repo.save(r.copyWith(title: title, servings: () => 2));
+      }
+    });
+    await app.pump(tester);
+    await tester.tap(find.text('Planning').last);
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('planning-planner')));
+    await settle(tester);
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const ValueKey('planner-days-less')));
+      await tester.pump();
+    }
+    await settle(tester);
+    // Un dîner par jour de la semaine : quatre ne sont pas dans la période.
+    expect(find.text('Pas dans la période'), findsNWidgets(4));
+
+    final propose = find.byKey(const ValueKey('planner-propose'));
+    await scrollTo(tester, propose);
+    await tester.ensureVisible(propose);
+    await settle(tester);
+    await tester.tap(propose);
+    await settle(tester);
+    final apply = find.byKey(const ValueKey('planner-apply'));
+    await scrollTo(tester, apply);
+    await tester.ensureVisible(apply);
+    await settle(tester);
+    await tester.tap(apply);
+    await settle(tester);
+
+    final days = [
+      for (final m in (await tester.runAsync(
+        app.services.planning.getAllMeals,
+      ))!)
+        if (!m.isDeleted && m.isRecipe) m.day,
+    ]..sort();
+    expect(days, [
+      for (var i = 0; i < 3; i++)
+        DateTime(today.year, today.month, today.day + i),
+    ]);
   });
 
   testWidgets('Réglages → Accompagnements : ajouter, saisons, retirer', (

@@ -35,6 +35,14 @@ class ShoppingListPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(list.name),
         actions: [
+          // Des produits cochés : les supprimer d'un geste.
+          if (list.inCart.isNotEmpty)
+            IconButton(
+              key: const ValueKey('shopping-remove-checked-top'),
+              tooltip: l10n.removeChecked,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () => _removeChecked(context, ref, list),
+            ),
           IconButton(
             key: const ValueKey('shopping-add-recipes'),
             tooltip: l10n.addRecipesToShopping,
@@ -46,6 +54,10 @@ class ShoppingListPage extends ConsumerWidget {
             onSelected: (action) async {
               if (action == 'copy') {
                 await copyShoppingItems(context, ref, list);
+                return;
+              }
+              if (action == 'remove-checked') {
+                _removeChecked(context, ref, list);
                 return;
               }
               if (action == 'share' || action == 'print') {
@@ -71,6 +83,12 @@ class ShoppingListPage extends ConsumerWidget {
                 ),
               ),
               const PopupMenuDivider(),
+              PopupMenuItem(
+                key: const ValueKey('shopping-menu-remove-checked'),
+                value: 'remove-checked',
+                enabled: list.inCart.isNotEmpty,
+                child: Text(l10n.removeCheckedCount(list.inCart.length)),
+              ),
               PopupMenuItem(
                 key: const ValueKey('shopping-copy'),
                 value: 'copy',
@@ -152,6 +170,27 @@ Future<void> _saveItems(
   List<ShoppingItem> items,
 ) => ref.read(shoppingRepositoryProvider).save(list.copyWith(items: items));
 
+/// Supprime de la liste les produits cochés (le panier), avec « Annuler ».
+void _removeChecked(BuildContext context, WidgetRef ref, ShoppingList list) {
+  final l10n = AppLocalizations.of(context);
+  final before = list.items;
+  final removed = list.inCart.length;
+  if (removed == 0) return;
+  _saveItems(ref, list, list.toBuy);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        content: Text(l10n.checkedRemoved(removed)),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => _saveItems(ref, list, before),
+        ),
+      ),
+    );
+}
+
 class _Items extends ConsumerWidget {
   const _Items({required this.list});
 
@@ -177,25 +216,6 @@ class _Items extends ConsumerWidget {
         SnackBar(
           persist: false,
           content: Text(l10n.productRemoved(item.name)),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () => _saveItems(ref, list, before),
-          ),
-        ),
-      );
-  }
-
-  void _removeChecked(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final before = list.items;
-    final removed = list.inCart.length;
-    _saveItems(ref, list, list.toBuy);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          persist: false,
-          content: Text(l10n.checkedRemoved(removed)),
           action: SnackBarAction(
             label: l10n.undo,
             onPressed: () => _saveItems(ref, list, before),
@@ -351,7 +371,7 @@ class _Items extends ConsumerWidget {
                 l10n.inCartSection(inCart.length),
                 trailing: TextButton.icon(
                   key: const ValueKey('shopping-remove-checked'),
-                  onPressed: () => _removeChecked(context, ref),
+                  onPressed: () => _removeChecked(context, ref, list),
                   icon: const Icon(Icons.remove_done, size: 18),
                   label: Text(l10n.removeChecked),
                 ),

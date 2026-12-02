@@ -44,6 +44,17 @@ class RecipeFilterSheet extends ConsumerWidget {
     }
   }
 
+  Future<void> _chooseMissing(BuildContext context, WidgetRef ref) async {
+    final chosen = await showDialog<Set<MissingInfo>>(
+      context: context,
+      builder: (context) =>
+          MissingFilterDialog(initial: ref.read(recipeFilterProvider).missing),
+    );
+    if (chosen != null) {
+      ref.read(recipeFilterProvider.notifier).setMissing(chosen);
+    }
+  }
+
   Future<void> _chooseTimes(BuildContext context, WidgetRef ref) async {
     final chosen = await showTimeLimitsDialog(
       context,
@@ -206,6 +217,24 @@ class RecipeFilterSheet extends ConsumerWidget {
                     onTap: () => _chooseStatuses(context, ref),
                   ),
                   ListTile(
+                    key: const ValueKey('filter-missing'),
+                    leading: const Icon(Icons.rule_outlined),
+                    title: Text(l10n.filterMissing),
+                    subtitle: Text(
+                      filter.missing.isEmpty
+                          ? l10n.filterNone
+                          : [
+                              for (final info in MissingInfo.values)
+                                if (filter.missing.contains(info))
+                                  missingName(l10n, info),
+                            ].join(', '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _chooseMissing(context, ref),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.timer_outlined),
                     title: Text(l10n.filterDuration),
                     subtitle: Text(
@@ -347,6 +376,71 @@ class _StatusFilterDialogState extends State<StatusFilterDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
+          onPressed: () => Navigator.pop(context, _chosen),
+          child: Text(l10n.validate),
+        ),
+      ],
+    );
+  }
+}
+
+/// « Sans catégorie », « Sans saison », « Sans statut ».
+String missingName(AppLocalizations l10n, MissingInfo info) => switch (info) {
+  MissingInfo.category => l10n.missingCategory,
+  MissingInfo.season => l10n.missingSeason,
+  MissingInfo.status => l10n.missingStatus,
+};
+
+/// Les recettes à compléter : sans catégorie, sans saison, sans statut (tout
+/// ce qui est coché manque à la fois).
+class MissingFilterDialog extends StatefulWidget {
+  const MissingFilterDialog({super.key, required this.initial});
+
+  final Set<MissingInfo> initial;
+
+  @override
+  State<MissingFilterDialog> createState() => _MissingFilterDialogState();
+}
+
+class _MissingFilterDialogState extends State<MissingFilterDialog> {
+  late final Set<MissingInfo> _chosen = {...widget.initial};
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.filterMissing),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.filterMissingHint),
+            const SizedBox(height: 8),
+            for (final info in MissingInfo.values)
+              CheckboxListTile(
+                key: ValueKey('missing-${info.name}'),
+                contentPadding: EdgeInsets.zero,
+                value: _chosen.contains(info),
+                title: Text(missingName(l10n, info)),
+                onChanged: (on) => setState(() {
+                  if (on == true) {
+                    _chosen.add(info);
+                  } else {
+                    _chosen.remove(info);
+                  }
+                }),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('missing-ok'),
           onPressed: () => Navigator.pop(context, _chosen),
           child: Text(l10n.validate),
         ),

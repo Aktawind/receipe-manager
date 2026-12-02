@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/text_search.dart';
+import '../../core/logging/error_log.dart';
 import '../../core/settings/theme_mode_controller.dart';
 import '../../data/app_services.dart';
 import '../../domain/label.dart';
@@ -54,17 +58,40 @@ final recipeFilterProvider =
       RecipeFilterController.new,
     );
 
+/// Le filtre de la liste des recettes. Il est gardé sur l'appareil : on le
+/// retrouve en revenant dans l'application.
 class RecipeFilterController extends Notifier<RecipeFilter> {
   static const _sortKey = 'recipes_sort';
+  static const _filterKey = 'recipes_filter';
 
   @override
   RecipeFilter build() {
-    final stored = ref.watch(sharedPreferencesProvider).getString(_sortKey);
-    final sort = RecipeSort.values.asNameMap()[stored];
-    return RecipeFilter(
-      sort: sort == null || sort == RecipeSort.manual ? RecipeSort.title : sort,
-    );
+    final prefs = ref.watch(sharedPreferencesProvider);
+    // Chaque changement est gardé (le tri manuel, propre à une collection,
+    // redevient le tri par titre à la relecture).
+    listenSelf((_, next) {
+      unawaited(prefs.setString(_filterKey, jsonEncode(next.toJson())));
+    });
+    final stored = RecipeSort.values.asNameMap()[prefs.getString(_sortKey)];
+    final sort = stored == null || stored == RecipeSort.manual
+        ? RecipeSort.title
+        : stored;
+    final saved = prefs.getString(_filterKey);
+    if (saved != null) {
+      try {
+        final json = jsonDecode(saved);
+        if (json is Map) {
+          return RecipeFilter.fromJson(json).copyWith(sort: sort);
+        }
+      } on FormatException catch (error, stack) {
+        ErrorLog.current.add('Filtre des recettes', error, stack);
+      }
+    }
+    return RecipeFilter(sort: sort);
   }
+
+  void setMissing(Set<MissingInfo> missing) =>
+      state = state.copyWith(missing: missing);
 
   void setQuick(QuickFilter quick) => state = state.copyWith(quick: quick);
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/app_services.dart';
 import '../../domain/recipe.dart';
 import '../../l10n/app_localizations.dart';
+import '../planning/plan_recipe_sheet.dart';
 import '../shopping/add_to_shopping_sheet.dart';
 import 'detail/detail_header.dart';
 import 'detail/detail_sections.dart';
@@ -117,6 +118,13 @@ class _RecipeDetail extends ConsumerWidget {
     }
   }
 
+  /// Le nombre de personnes affiché sur la fiche (portions recalculées).
+  int? _shownServings(WidgetRef ref) {
+    final servings = recipe.servings;
+    if (servings == null) return null;
+    return (servings * ref.read(recipeScaleProvider(recipe.id))).round();
+  }
+
   void _edit(BuildContext context) =>
       context.push('/recettes/${recipe.id}/modifier');
 
@@ -143,6 +151,17 @@ class _RecipeDetail extends ConsumerWidget {
             context,
             recipes: [recipe],
             factors: {recipe.id: ref.read(recipeScaleProvider(recipe.id))},
+          ),
+        ),
+        const SizedBox(width: 8),
+        DetailCircleButton(
+          key: const ValueKey('recipe-plan'),
+          icon: Icons.event_available,
+          tooltip: l10n.planRecipe,
+          onPressed: () => showPlanRecipeSheet(
+            context,
+            recipe: recipe,
+            servings: _shownServings(ref),
           ),
         ),
         const SizedBox(width: 8),
