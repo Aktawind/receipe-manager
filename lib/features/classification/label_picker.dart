@@ -7,8 +7,9 @@ import '../../l10n/app_localizations.dart';
 import 'label_style.dart';
 import 'labels_providers.dart';
 
-/// Choix multiple dans une famille (catégories, étiquettes, saisons…). Renvoie
-/// les identifiants cochés, ou `null` si on annule. On peut ajouter ce qui
+/// Choix multiple dans une famille (catégories, étiquettes, saisons…), en
+/// plein écran : les noms ont toute la largeur, sans être coupés. Renvoie les
+/// identifiants cochés, ou `null` si on annule. On peut ajouter ce qui
 /// n'existe pas encore.
 Future<List<String>?> pickLabels(
   BuildContext context, {
@@ -107,26 +108,47 @@ class _LabelPickerDialogState extends ConsumerState<_LabelPickerDialog> {
         key.isNotEmpty &&
         !all.any((l) => l.parentId == null && Label.keyOf(l.name) == key);
 
-    return AlertDialog(
-      title: Text(widget.kind.title(l10n)),
-      content: SizedBox(
-        width: 400,
-        height: 440,
-        child: Column(
-          children: [
-            TextField(
-              key: const ValueKey('label-search'),
-              decoration: InputDecoration(
-                hintText: widget.allowCreate
-                    ? l10n.searchOrAddLabel
-                    : l10n.search,
-                prefixIcon: const Icon(Icons.search),
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: l10n.cancel,
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(widget.kind.title(l10n)),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton(
+                key: const ValueKey('label-picker-done'),
+                onPressed: () => Navigator.pop(context, _selected),
+                child: Text(l10n.validate),
               ),
-              onChanged: (value) => setState(() => _query = value),
             ),
-            const SizedBox(height: 8),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                key: const ValueKey('label-search'),
+                decoration: InputDecoration(
+                  hintText: widget.allowCreate
+                      ? l10n.searchOrAddLabel
+                      : l10n.search,
+                  prefixIcon: const Icon(Icons.search),
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
             Expanded(
               child: ListView(
+                // Marge du bas : barre de navigation Android.
+                padding: EdgeInsets.only(
+                  bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                ),
                 children: [
                   if (canCreate)
                     ListTile(
@@ -141,7 +163,7 @@ class _LabelPickerDialogState extends ConsumerState<_LabelPickerDialog> {
                     ),
                   for (final (label, depth) in rows)
                     Padding(
-                      padding: EdgeInsets.only(left: depth * 28.0),
+                      padding: EdgeInsets.only(left: depth * 24.0),
                       child: CheckboxListTile(
                         value: _selected.contains(label.id),
                         controlAffinity: ListTileControlAffinity.leading,
@@ -166,16 +188,6 @@ class _LabelPickerDialogState extends ConsumerState<_LabelPickerDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _selected),
-          child: Text(l10n.validate),
-        ),
-      ],
     );
   }
 }

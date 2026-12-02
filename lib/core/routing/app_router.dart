@@ -70,6 +70,7 @@ GoRouter buildRouter({String initialLocation = '/accueil'}) => GoRouter(
                   path: 'importer',
                   parentNavigatorKey: _rootKey,
                   builder: (context, state) => WebImportPage(
+                    mode: state.uri.queryParameters['mode'],
                     initialUrl: state.uri.queryParameters['url'],
                     initialText: state.extra is String
                         ? state.extra as String

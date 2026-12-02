@@ -121,7 +121,7 @@ void main() {
     await settle(tester);
     list = await _onlyList(app, tester);
     expect(list.items, hasLength(2));
-    expect(find.text('1 produit retiré'), findsOneWidget);
+    expect(find.text('1 produit supprimé'), findsOneWidget);
 
     // Annuler remet le beurre, toujours dans le panier.
     await tester.tap(find.text('Annuler'));
@@ -129,6 +129,16 @@ void main() {
     list = await _onlyList(app, tester);
     expect(list.items, hasLength(3));
     expect(list.inCart.single.name, 'Beurre');
+
+    // Aussi en haut de l'écran, dès qu'un produit est coché.
+    await tester.tap(find.byKey(const ValueKey('shopping-remove-checked-top')));
+    await settle(tester);
+    list = await _onlyList(app, tester);
+    expect(list.inCart, isEmpty);
+    expect(
+      find.byKey(const ValueKey('shopping-remove-checked-top')),
+      findsNothing,
+    );
   });
 
   testWidgets('dictée continue : une phrase, un produit, jusqu’à l’arrêt', (

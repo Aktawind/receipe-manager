@@ -31,7 +31,16 @@ final webImporterProvider = Provider<WebImporter>((ref) {
 /// depuis le navigateur) ou depuis un texte collé (réponse d'une IA, message).
 /// Lecture, aperçu, puis import et correction dans l'éditeur.
 class WebImportPage extends ConsumerStatefulWidget {
-  const WebImportPage({super.key, this.initialUrl, this.initialText});
+  const WebImportPage({
+    super.key,
+    this.initialUrl,
+    this.initialText,
+    this.mode,
+  });
+
+  /// L'onglet choisi dans « Nouvelle recette » : `texte` ou `photo` ; sinon
+  /// la page web.
+  final String? mode;
 
   /// L'adresse partagée depuis une autre app ; vide pour la saisir.
   final String? initialUrl;
@@ -73,8 +82,11 @@ class _WebImportPageState extends ConsumerState<WebImportPage> {
       _textMode = true;
       _text.text = text;
       WidgetsBinding.instance.addPostFrameCallback((_) => _readText());
+    } else if (widget.mode == 'photo') {
+      _photoMode = true;
     } else {
-      _pasteFromClipboard();
+      _textMode = widget.mode == 'texte';
+      _pasteFromClipboard(keepMode: widget.mode != null);
     }
   }
 
@@ -86,14 +98,15 @@ class _WebImportPageState extends ConsumerState<WebImportPage> {
   }
 
   /// Ce que contient le presse-papiers est proposé d'office : une adresse, ou
-  /// le texte d'une recette (copié depuis une IA, par exemple).
-  Future<void> _pasteFromClipboard() async {
+  /// le texte d'une recette (copié depuis une IA, par exemple). [keepMode] :
+  /// l'onglet a été choisi, on n'en change pas.
+  Future<void> _pasteFromClipboard({bool keepMode = false}) async {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       final clip = data?.text ?? '';
       if (!mounted || clip.trim().isEmpty) return;
       final url = findUrl(clip);
-      if (looksLikeRecipeText(clip)) {
+      if (looksLikeRecipeText(clip) && (_textMode || !keepMode)) {
         setState(() {
           _textMode = true;
           if (_text.text.isEmpty) _text.text = clip;

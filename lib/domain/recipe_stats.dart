@@ -1,4 +1,6 @@
+import 'default_labels.dart';
 import 'label.dart';
+import 'meal_planner.dart';
 import 'planning.dart';
 import 'recipe.dart';
 import 'shopping.dart';
@@ -19,7 +21,9 @@ class RecipeStats {
     required this.statuses,
     required this.mostPlanned,
     required this.neverPlanned,
-    required this.bestRated,
+    required this.toTest,
+    required this.inSeason,
+    required this.seasonName,
     required this.ingredients,
   });
 
@@ -50,8 +54,15 @@ class RecipeStats {
   /// Les recettes jamais mises au planning.
   final int neverPlanned;
 
-  /// Les mieux notées, la meilleure note d'abord.
-  final List<Recipe> bestRated;
+  /// Les recettes « à tester ».
+  final int toTest;
+
+  /// Les recettes de la saison en cours : rangées dans cette saison ou
+  /// « Toute saison » (celles sans saison ne comptent pas).
+  final int inSeason;
+
+  /// Le nom de la saison en cours (« Hiver »), s'il est dans le classement.
+  final String? seasonName;
 
   /// Les ingrédients présents dans le plus de recettes (sel, poivre et
   /// autres basiques à part).
@@ -166,10 +177,12 @@ class RecipeStats {
       for (final r in live)
         if (r.totalMinutes case final m? when m > 0) m,
     ];
-    final rated = [
-      for (final r in live)
-        if ((r.rating ?? 0) > 0) r,
-    ]..sort((a, b) => b.rating!.compareTo(a.rating!));
+    final season = Season.of(now);
+    final allSeasons = Label.idFor(LabelKind.season, DefaultLabels.allSeasons);
+    final inSeason = live.where((r) {
+      final ids = links[r.id] ?? const <String>[];
+      return ids.contains(season.labelId) || ids.contains(allSeasons);
+    }).length;
 
     return RecipeStats(
       total: live.length,
@@ -197,7 +210,9 @@ class RecipeStats {
       ],
       mostPlanned: mostPlanned.take(top).toList(),
       neverPlanned: live.where((r) => !perRecipe.containsKey(r.id)).length,
-      bestRated: rated.take(top).toList(),
+      toTest: live.where((r) => r.status == RecipeStatus.toTest).length,
+      inSeason: inSeason,
+      seasonName: byId[season.labelId]?.name,
       ingredients: ingredients.take(top).toList(),
     );
   }

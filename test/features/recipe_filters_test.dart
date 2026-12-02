@@ -4,9 +4,12 @@ import 'package:recettes/domain/recipe.dart';
 
 import '../helpers/test_app.dart';
 
-Future<TestApp> library(WidgetTester tester) async {
+Future<TestApp> library(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+}) async {
   usePhoneSize(tester);
-  final app = (await tester.runAsync(TestApp.create))!;
+  final app = (await tester.runAsync(() => TestApp.create(prefs: prefs)))!;
   await tester.runAsync(() async {
     final cuisine = app.services.equipment;
     final cocotte = await cuisine.findOrCreate('cocotte');
@@ -247,5 +250,48 @@ void main() {
     await settle(tester);
     expect(shown(tester, titles).length, 4);
     expect(find.byKey(const ValueKey('filters-clear')), findsNothing);
+  });
+
+  testWidgets('à compléter : les recettes sans statut ; le filtre est gardé', (
+    tester,
+  ) async {
+    final app = await library(tester);
+    await tester.runAsync(() async {
+      final repo = app.services.recipes;
+      final omelette = (await repo.watchRecipes().first).firstWhere(
+        (r) => r.title == 'Omelette',
+      );
+      await repo.save(omelette.copyWith(status: () => RecipeStatus.validated));
+    });
+    await settle(tester);
+    await openFilters(tester);
+    await tester.tap(find.byKey(const ValueKey('filter-missing')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('missing-status')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('missing-ok')));
+    await settle(tester);
+    expect(find.text('Sans statut'), findsOneWidget);
+    await done(tester);
+    expect(shown(tester, titles), ['Boeuf bourguignon', 'Brioche', 'Salade']);
+
+    // Gardé sur l'appareil : relu au prochain lancement.
+    final saved = app.prefs.getString('recipes_filter')!;
+    expect(saved, contains('"missing":["status"]'));
+  });
+
+  testWidgets('au lancement, le filtre de la dernière fois revient', (
+    tester,
+  ) async {
+    await library(
+      tester,
+      prefs: {
+        'recipes_filter':
+            '{"favorites":false,"equipment":[],"total":60,"sort":"title"}',
+      },
+    );
+    // Au plus 1 h : l'omelette et la brioche.
+    expect(shown(tester, titles), ['Brioche', 'Omelette']);
+    expect(find.byKey(const ValueKey('filters-clear')), findsOneWidget);
   });
 }
