@@ -497,6 +497,11 @@ class RecipeRepository {
     );
   }
 
+  /// Remet une recherche supprimée (« Annuler »).
+  Future<void> restoreSavedSearch(SavedSearch search) => putSavedSearch(
+    search.copyWith(updatedAt: _clock(), deletedAt: () => null),
+  );
+
   Future<void> putSavedSearch(SavedSearch search) => _db
       .into(_db.savedSearches)
       .insertOnConflictUpdate(

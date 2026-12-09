@@ -13,11 +13,33 @@ final savedSearchesProvider = StreamProvider<List<SavedSearch>>(
 );
 
 /// En haut du filtre : les recherches enregistrées (un appui les applique) et
-/// de quoi enregistrer la recherche en cours.
-class SavedSearchesSection extends ConsumerWidget {
+/// de quoi enregistrer la recherche en cours. Une recherche supprimée par
+/// mégarde se remet d'un geste (« Annuler », dans le panneau même).
+class SavedSearchesSection extends ConsumerStatefulWidget {
   const SavedSearchesSection({super.key});
 
-  Future<void> _saveCurrent(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<SavedSearchesSection> createState() =>
+      _SavedSearchesSectionState();
+}
+
+class _SavedSearchesSectionState extends ConsumerState<SavedSearchesSection> {
+  /// La dernière recherche supprimée, à remettre.
+  SavedSearch? _deleted;
+
+  Future<void> _delete(SavedSearch search) async {
+    setState(() => _deleted = search);
+    await ref.read(recipeRepositoryProvider).deleteSavedSearch(search);
+  }
+
+  Future<void> _undo() async {
+    final search = _deleted;
+    if (search == null) return;
+    setState(() => _deleted = null);
+    await ref.read(recipeRepositoryProvider).restoreSavedSearch(search);
+  }
+
+  Future<void> _saveCurrent(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final name = await askName(
       context,
@@ -34,14 +56,14 @@ class SavedSearchesSection extends ConsumerWidget {
         );
   }
 
-  void _apply(BuildContext context, WidgetRef ref, SavedSearch search) {
+  void _apply(BuildContext context, SavedSearch search) {
     ref.read(recipeFilterProvider.notifier).apply(search.filter);
     ref.read(recipeSearchProvider.notifier).set(search.query);
     Navigator.pop(context);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final saved = ref.watch(savedSearchesProvider).value ?? const [];
@@ -64,7 +86,7 @@ class SavedSearchesSection extends ConsumerWidget {
               ),
               TextButton.icon(
                 key: const ValueKey('saved-search-save'),
-                onPressed: canSave ? () => _saveCurrent(context, ref) : null,
+                onPressed: canSave ? () => _saveCurrent(context) : null,
                 icon: const Icon(Icons.bookmark_add_outlined, size: 18),
                 label: Text(l10n.savedSearchSave),
               ),
@@ -81,12 +103,27 @@ class SavedSearchesSection extends ConsumerWidget {
                   InputChip(
                     avatar: const Icon(Icons.bookmark_outline, size: 18),
                     label: Text(search.name),
-                    onPressed: () => _apply(context, ref, search),
+                    onPressed: () => _apply(context, search),
                     deleteButtonTooltipMessage: l10n.savedSearchDelete,
-                    onDeleted: () => ref
-                        .read(recipeRepositoryProvider)
-                        .deleteSavedSearch(search),
+                    onDeleted: () => _delete(search),
                   ),
+              ],
+            ),
+          if (_deleted case final deleted?)
+            Row(
+              key: const ValueKey('saved-search-deleted'),
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.savedSearchDeleted(deleted.name),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('saved-search-undo'),
+                  onPressed: _undo,
+                  child: Text(l10n.undo),
+                ),
               ],
             ),
         ],

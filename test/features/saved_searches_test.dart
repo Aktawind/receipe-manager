@@ -68,5 +68,20 @@ void main() {
     expect(find.text('Omelette'), findsOneWidget);
     expect(find.text('Pot-au-feu'), findsNothing);
     expect(find.text('Effacer les filtres'), findsOneWidget);
+
+    // Supprimée par mégarde (la petite croix) : « Annuler » la remet.
+    await openFilters();
+    await tester.tap(find.byTooltip('Supprimer cette recherche'));
+    await settle(tester);
+    expect(find.widgetWithText(InputChip, 'Express'), findsNothing);
+    expect(find.text('« Express » supprimée'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('saved-search-undo')));
+    await settle(tester);
+    expect(find.widgetWithText(InputChip, 'Express'), findsOneWidget);
+    expect(find.byKey(const ValueKey('saved-search-deleted')), findsNothing);
+    final back = (await tester.runAsync(
+      app.services.recipes.getAllSavedSearches,
+    ))!;
+    expect(back.single.isDeleted, isFalse);
   });
 }
