@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:path/path.dart' as p;
+import 'package:recettes/core/logging/error_log.dart';
 import 'package:recettes/data/sync/drive_auth.dart';
 import 'package:recettes/data/sync/sync_gate.dart';
 import 'package:recettes/features/sync/sync_providers.dart';
@@ -335,4 +336,50 @@ void main() {
       expect(remote.calls, isNot(contains('changes')));
     },
   );
+
+  testWidgets('sans réseau : rien au journal, la synchro reprendra', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    ErrorLog.current = ErrorLog.memory();
+    addTearDown(() => ErrorLog.current = ErrorLog.memory());
+    final remote = MemoryRemote()..offline = true;
+    final app = (await tester.runAsync(
+      () => TestApp.create(
+        overrides: [
+          driveAuthProvider.overrideWithValue(_FakeAuth()),
+          syncRemoteFactoryProvider.overrideWithValue(
+            (auth, folder, cache) => remote,
+          ),
+        ],
+      ),
+    ))!;
+    await tester.runAsync(() async {
+      for (final title in ['Quiche', 'Tarte', 'Gratin']) {
+        final recipe = await app.services.recipes.create();
+        await app.services.recipes.save(recipe.copyWith(title: title));
+      }
+    });
+    await app.pump(tester);
+    await openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-sync')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('sync-connect')));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await settle(tester);
+    expect(
+      find.text(
+        'Pas de réseau pour la dernière synchronisation : elle reprendra '
+        'toute seule.',
+      ),
+      findsOneWidget,
+    );
+    expect(ErrorLog.current.read(), isEmpty);
+    await tester.pump(const Duration(minutes: 3));
+  });
 }

@@ -102,7 +102,8 @@ void main() {
     expect(find.text('Quantité'), findsOneWidget);
     expect(find.text('12 blinis'), findsOneWidget);
 
-    await tester.tap(find.text('Statut'));
+    // Une nouvelle recette est « à tester » ; on la valide d'un geste.
+    await tester.tap(find.text('À tester'));
     await settle(tester);
     await tester.tap(find.text('Validée'), warnIfMissed: false);
     await settle(tester);
@@ -111,5 +112,48 @@ void main() {
     ))!;
     expect(status, RecipeStatus.validated);
     expect(find.text('Validée'), findsOneWidget);
+  });
+
+  testWidgets('cocher une sous-catégorie coche sa catégorie mère', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final app = (await tester.runAsync(TestApp.create))!;
+    final ids = (await tester.runAsync(() async {
+      final labels = app.services.labels;
+      final plats = await labels.findOrCreate(LabelKind.category, 'Plats');
+      final tartes = await labels.findOrCreate(
+        LabelKind.category,
+        'Tartes salées',
+        parentId: plats.id,
+      );
+      final recipe = await app.services.recipes.create();
+      await app.services.recipes.save(recipe.copyWith(title: 'Quiche'));
+      return (recipe.id, plats.id, tartes.id);
+    }))!;
+    await app.pump(tester);
+    await tester.tap(find.text('Quiche'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Modifier'));
+    await settle(tester);
+    final choose = find.byKey(const ValueKey('classification-category'));
+    await scrollTo(tester, choose);
+    await tester.tap(choose);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Tartes salées'));
+    await tester.pump();
+    final parent = tester.widget<CheckboxListTile>(
+      find.widgetWithText(CheckboxListTile, 'Plats'),
+    );
+    expect(parent.value, isTrue);
+    await tester.tap(find.byKey(const ValueKey('label-picker-done')));
+    await settle(tester);
+    await goBack(tester);
+    final saved = (await tester.runAsync(
+      () => app.services.recipes.getRecipe(ids.$1),
+    ))!;
+    expect(saved.labelIds, containsAll([ids.$2, ids.$3]));
+    // Nouvelle recette : « à tester » d'office.
+    expect(saved.status, RecipeStatus.toTest);
   });
 }

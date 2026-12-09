@@ -50,13 +50,18 @@ class DetailIngredientsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final lines = recipe.ingredients.where((l) => !l.isBlank).toList();
-    if (lines.isEmpty) return const SizedBox.shrink();
+    // Les lignes laissées vides par l'utilisateur restent : un espace.
+    final lines = recipe.ingredients;
+    if (lines.every((l) => l.isBlank)) return const SizedBox.shrink();
     final factor = ref.watch(recipeScaleProvider(recipe.id));
     final scaled = factor == 1 ? null : IngredientScaling.scale(lines, factor);
 
     final children = <Widget>[];
     for (final (index, line) in lines.indexed) {
+      if (line.isBlank) {
+        children.add(const SizedBox(height: 14));
+        continue;
+      }
       if (line.isSection) {
         children.add(
           Padding(
@@ -277,7 +282,7 @@ class DetailStepsSection extends StatelessWidget {
                           ),
                         ),
                       FormattedText(
-                        step.text,
+                        capitalizeFirstLetter(step.text),
                         style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
                       ),
                     ],
@@ -674,3 +679,17 @@ Color detailTint(BuildContext context) =>
 
 String capitalize(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// La première lettre de [text] en majuscule, même après un signe de mise en
+/// forme (« **mélanger** » → « **Mélanger** ») ; le reste ne change pas.
+String capitalizeFirstLetter(String text) {
+  final match = RegExp(r'\p{L}', unicode: true).firstMatch(text);
+  if (match == null) return text;
+  // Seulement si rien d'autre qu'une mise en forme ne précède la lettre.
+  if (text.substring(0, match.start).trim().replaceAll('*', '').isNotEmpty) {
+    return text;
+  }
+  return text.substring(0, match.start) +
+      text[match.start].toUpperCase() +
+      text.substring(match.start + 1);
+}

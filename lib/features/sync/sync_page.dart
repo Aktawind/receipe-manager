@@ -123,6 +123,7 @@ class SyncPage extends ConsumerWidget {
         result.lastUploaded,
         result.lastDownloaded,
       ),
+      SyncPhase.offline => l10n.syncResultOffline,
       _ => l10n.syncResultFailed,
     };
     messenger
@@ -138,6 +139,8 @@ class SyncPage extends ConsumerWidget {
             : l10n.syncStatusProgress(state.progressDone, state.progressTotal);
       case SyncPhase.error:
         return l10n.syncStatusError;
+      case SyncPhase.offline:
+        return l10n.syncStatusOffline;
       case SyncPhase.signInRequired:
         return l10n.syncStatusSignIn;
       case SyncPhase.off:

@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recettes/domain/default_labels.dart';
+import 'package:recettes/domain/label.dart';
 import 'package:recettes/domain/meal_planner.dart';
 import 'package:recettes/domain/planning.dart';
 import 'package:recettes/domain/side_emoji.dart';
 
 import '../helpers/test_app.dart';
+
+/// Les recettes sans saison ne sont pas proposées : celles-ci vont en toute
+/// saison.
+final _allSeasons = Label.idFor(LabelKind.season, DefaultLabels.allSeasons);
 
 void main() {
   final today = PlannedMeal.dayOf(DateTime.now());
@@ -24,7 +30,13 @@ void main() {
     await tester.runAsync(() async {
       final repo = app.services.recipes;
       final gratin = await repo.create();
-      await repo.save(gratin.copyWith(title: 'Gratin', servings: () => 4));
+      await repo.save(
+        gratin.copyWith(
+          title: 'Gratin',
+          servings: () => 4,
+          labelIds: [_allSeasons],
+        ),
+      );
       // Lundi soir est déjà prévu.
       await app.services.planning.add(
         day: monday,
@@ -159,7 +171,9 @@ void main() {
       final repo = app.services.recipes;
       for (final title in ['Gratin', 'Quiche', 'Risotto']) {
         final r = await repo.create();
-        await repo.save(r.copyWith(title: title, servings: () => 2));
+        await repo.save(
+          r.copyWith(title: title, servings: () => 2, labelIds: [_allSeasons]),
+        );
       }
     });
     await app.pump(tester);

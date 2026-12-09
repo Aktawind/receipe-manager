@@ -333,12 +333,22 @@ abstract final class IngredientText {
     RecipeRef? Function(String title)? resolveRecipe,
   }) {
     final lines = <IngredientLine>[];
+    String nextId() => lines.length < previousIds.length
+        ? previousIds[lines.length]
+        : const Uuid().v4();
+    // Une ligne laissée vide est gardée (une seule à la suite), sauf au
+    // début, à la fin et juste avant un titre de partie (déjà espacé).
+    var blank = false;
     for (final raw in text.split(RegExp(r'\r?\n'))) {
+      if (raw.trim().isEmpty) {
+        blank = lines.isNotEmpty;
+        continue;
+      }
       if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(raw)) continue;
-      final id = lines.length < previousIds.length
-          ? previousIds[lines.length]
-          : const Uuid().v4();
-      lines.add(parse(raw, id: id, resolveRecipe: resolveRecipe));
+      final line = parse(raw, id: '', resolveRecipe: resolveRecipe);
+      if (blank && !line.isSection) lines.add(IngredientLine(id: nextId()));
+      blank = false;
+      lines.add(parse(raw, id: nextId(), resolveRecipe: resolveRecipe));
     }
     return lines;
   }

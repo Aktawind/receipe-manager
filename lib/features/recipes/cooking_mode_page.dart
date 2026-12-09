@@ -10,6 +10,7 @@ import '../../domain/recipe.dart';
 import '../../domain/step_durations.dart';
 import '../../l10n/app_localizations.dart';
 import 'cooking_timers.dart';
+import 'detail/detail_sections.dart' show capitalize, capitalizeFirstLetter;
 import 'recipe_providers.dart';
 import 'recipe_scale.dart';
 
@@ -156,8 +157,8 @@ class _Ingredients extends StatelessWidget {
     final theme = Theme.of(context);
     final style = _bigText(context, fontSize);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final lines = recipe.ingredients.where((l) => !l.isBlank).toList();
-    if (lines.isEmpty) {
+    final lines = recipe.ingredients;
+    if (lines.every((l) => l.isBlank)) {
       return Center(child: Text(l10n.cookingNoIngredients));
     }
     final scaled = IngredientScaling.scale(lines, factor);
@@ -166,7 +167,9 @@ class _Ingredients extends StatelessWidget {
       padding: _listPadding(context),
       children: [
         for (final (index, item) in scaled.indexed)
-          if (item.line.isSection)
+          if (item.line.isBlank)
+            const SizedBox(height: 16)
+          else if (item.line.isSection)
             Padding(
               padding: EdgeInsets.only(top: index == 0 ? 0 : 24, bottom: 8),
               child: Text(
@@ -208,7 +211,7 @@ class _Ingredients extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         if (amount.isNotEmpty) TextSpan(text: connector),
-        TextSpan(text: name),
+        TextSpan(text: amount.isEmpty ? capitalize(name) : name),
         if (line.note.isNotEmpty)
           TextSpan(text: ', ${line.note}', style: muted),
         if (line.optional)
@@ -275,7 +278,10 @@ class _Steps extends ConsumerWidget {
                             letterSpacing: 0.8,
                           ),
                         ),
-                      FormattedText(step.text, style: style),
+                      FormattedText(
+                        capitalizeFirstLetter(step.text),
+                        style: style,
+                      ),
                       for (final durations in [StepDurations.find(step.text)])
                         if (durations.isNotEmpty)
                           Padding(

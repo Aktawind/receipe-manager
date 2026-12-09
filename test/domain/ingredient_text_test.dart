@@ -319,4 +319,44 @@ Sel, poivre
       expect(IngredientText.formatQuantity(1.4), '1,4');
     });
   });
+
+  test('une ligne laissée vide reste (une seule, ni au début ni à la fin)', () {
+    const text = '''
+
+250 g de farine
+3 œufs
+
+
+1 pincée de sel
+
+Pour la garniture :
+200 g de lardons
+
+''';
+    final lines = IngredientText.parseList(text);
+    expect(
+      [for (final l in lines) l.isBlank ? '' : l.name],
+      [
+        'farine',
+        'œufs',
+        '',
+        'sel',
+        // Pas de ligne vide juste avant un titre de partie.
+        'Pour la garniture',
+        'lardons',
+      ],
+    );
+    // Le texte d'édition garde la ligne vide.
+    expect(
+      IngredientText.formatList(lines),
+      '250 g de farine\n3 œufs\n\n1 pincée de sel\nPour la garniture:\n'
+      '200 g de lardons',
+    );
+    // Relu, rien ne change (les identifiants suivent).
+    final again = IngredientText.parseList(
+      IngredientText.formatList(lines),
+      previousIds: [for (final l in lines) l.id],
+    );
+    expect([for (final l in again) l.id], [for (final l in lines) l.id]);
+  });
 }

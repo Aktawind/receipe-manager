@@ -99,7 +99,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('cooking-open')));
     await settle(tester);
-    final text = tester.widget<Text>(find.text('farine'));
+    final text = tester.widget<Text>(find.text('Farine'));
     expect(text.style?.fontSize, 23);
   });
 }

@@ -15,6 +15,7 @@ import '../../data/sync/background_sync.dart';
 import '../../data/sync/drive_auth.dart';
 import '../../data/sync/drive_backup.dart';
 import '../../data/sync/drive_remote.dart';
+import '../../data/sync/network_errors.dart';
 import '../../data/sync/sync_engine.dart';
 import '../../data/sync/sync_gate.dart';
 import '../../data/sync/sync_prefs.dart';
@@ -45,7 +46,9 @@ final syncRemoteFactoryProvider = Provider<SyncRemoteFactory>(
           DriveRemote(auth: auth, folderName: folderName, cache: cache),
 );
 
-enum SyncPhase { off, idle, syncing, error, signInRequired }
+/// [offline] : la dernière synchro n'a pas trouvé de réseau (rien de grave,
+/// elle reprend toute seule).
+enum SyncPhase { off, idle, syncing, error, offline, signInRequired }
 
 class SyncState {
   const SyncState({
@@ -146,6 +149,9 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 /// la demande.
 class SyncController extends Notifier<SyncState> {
   static const _afterChange = Duration(seconds: 5);
+
+  /// Sans réseau : on réessaie un peu plus tard (tant que l'app est ouverte).
+  static const _offlineRetry = Duration(minutes: 2);
   static const _atStartup = Duration(seconds: 2);
   static const _minBetweenResumes = Duration(seconds: 30);
 
@@ -339,18 +345,29 @@ class SyncController extends Notifier<SyncState> {
         final signIn = report.errors.any(
           (e) => e.contains('DriveSignInRequired'),
         );
-        for (final e in report.errors.take(5)) {
-          ErrorLog.current.add('Synchro', e);
+        // Pas de réseau : rien au journal (une ligne par fichier le
+        // remplissait), on réessaie un peu plus tard.
+        final offline = !signIn && report.errors.every(isNetworkError);
+        if (offline) {
+          state = state.copyWith(phase: SyncPhase.offline, clearError: true);
+          _schedule(_offlineRetry);
+        } else {
+          for (final e in report.errors.take(5)) {
+            ErrorLog.current.add('Synchro', e);
+          }
+          state = state.copyWith(
+            phase: signIn ? SyncPhase.signInRequired : SyncPhase.error,
+            error: report.errors.first,
+          );
         }
-        state = state.copyWith(
-          phase: signIn ? SyncPhase.signInRequired : SyncPhase.error,
-          error: report.errors.first,
-        );
       }
     } on Object catch (error, stack) {
-      ErrorLog.current.add('Synchro', error, stack);
+      final offline = isNetworkError(error);
+      if (!offline) ErrorLog.current.add('Synchro', error, stack);
       if (run == _runId) {
-        state = state.copyWith(phase: SyncPhase.error, error: '$error');
+        state = offline
+            ? state.copyWith(phase: SyncPhase.offline, clearError: true)
+            : state.copyWith(phase: SyncPhase.error, error: '$error');
       }
     } finally {
       gate.release();

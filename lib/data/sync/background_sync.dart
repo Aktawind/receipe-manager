@@ -12,6 +12,7 @@ import '../app_services.dart';
 import 'drive_auth.dart';
 import 'drive_backup.dart';
 import 'drive_remote.dart';
+import 'network_errors.dart';
 import 'sync_engine.dart';
 import 'sync_gate.dart';
 import 'sync_prefs.dart';
@@ -81,7 +82,10 @@ void backgroundDispatcher() {
     try {
       return await runBackgroundSync();
     } on Object catch (error, stack) {
-      ErrorLog.current.add('Synchro en arrière-plan', error, stack);
+      // Pas de réseau : Android réessaiera, rien à noter.
+      if (!isNetworkError(error)) {
+        ErrorLog.current.add('Synchro en arrière-plan', error, stack);
+      }
       return false; // Android réessaiera plus tard
     }
   });

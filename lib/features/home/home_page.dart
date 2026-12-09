@@ -9,7 +9,6 @@ import '../../domain/recipe.dart';
 import '../../l10n/app_localizations.dart';
 import '../planning/planning_providers.dart';
 import '../recipes/list/recipe_views.dart';
-import '../recipes/new_recipe_menu.dart';
 import '../recipes/recipe_photo.dart';
 import '../recipes/recipe_providers.dart';
 import 'home_layout.dart';
@@ -18,7 +17,6 @@ import 'home_layout.dart';
 String homeSectionName(AppLocalizations l10n, HomeSection section) =>
     switch (section) {
       HomeSection.today => l10n.homeToday,
-      HomeSection.shortcuts => l10n.homeShortcuts,
       HomeSection.favorites => l10n.homeFavorites,
       HomeSection.recent => l10n.homeRecent,
       HomeSection.seasonal => l10n.homeSeasonal,
@@ -40,7 +38,6 @@ class HomePage extends ConsumerWidget {
 
     Widget? section(HomeSection s) => switch (s) {
       HomeSection.today => const _Today(),
-      HomeSection.shortcuts => const _Shortcuts(),
       HomeSection.favorites => _RecipeRow(
         section: s,
         recipes: HomePicks.favorites(recipes),
@@ -346,62 +343,6 @@ class _TodayCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Les fonctions fréquentes, d'un geste.
-class _Shortcuts extends ConsumerWidget {
-  const _Shortcuts();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    Widget shortcut(String key, IconData icon, String label, VoidCallback on) =>
-        ActionChip(
-          key: ValueKey('home-shortcut-$key'),
-          avatar: Icon(icon, size: 18),
-          label: Text(label),
-          onPressed: on,
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Header(l10n.homeShortcuts),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              shortcut(
-                'new',
-                Icons.add,
-                l10n.newRecipe,
-                () => showNewRecipeMenu(context, ref),
-              ),
-              shortcut(
-                'planner',
-                Icons.auto_awesome_outlined,
-                l10n.plannerOpen,
-                () => context.push('/planning/planificateur'),
-              ),
-              shortcut(
-                'stats',
-                Icons.insights_outlined,
-                l10n.statsTitle,
-                () => context.push('/accueil/statistiques'),
-              ),
-              shortcut(
-                'shopping',
-                Icons.shopping_basket_outlined,
-                l10n.homeShoppingLists,
-                () => context.go('/courses'),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

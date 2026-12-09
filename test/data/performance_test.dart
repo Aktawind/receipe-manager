@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recettes/data/database.dart';
 import 'package:recettes/data/planning_repository.dart';
 import 'package:recettes/data/recipe_repository.dart';
+import 'package:recettes/domain/default_labels.dart';
 import 'package:recettes/domain/ingredient_text.dart';
+import 'package:recettes/domain/label.dart';
 import 'package:recettes/domain/meal_planner.dart';
 import 'package:recettes/domain/planning.dart';
 import 'package:recettes/domain/recipe.dart';
@@ -51,6 +53,8 @@ void main() {
           final recipe = r.copyWith(
             title: 'Recette $i ${pick.first}',
             servings: () => 4,
+            // Toute saison : proposées par le planificateur.
+            labelIds: [Label.idFor(LabelKind.season, DefaultLabels.allSeasons)],
             prepMinutes: () => 10 + i % 60,
             ingredients: IngredientText.parseList(
               [for (final w in pick) '${random.nextInt(300) + 1} g de $w']
