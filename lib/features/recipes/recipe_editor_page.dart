@@ -565,7 +565,6 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage> {
                   controller: _ingredients,
                   hint: l10n.ingredientsHint,
                   minLines: 8,
-                  capitalization: TextCapitalization.none,
                 ),
                 Align(
                   alignment: Alignment.centerLeft,

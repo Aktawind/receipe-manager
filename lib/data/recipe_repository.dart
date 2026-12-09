@@ -75,9 +75,16 @@ class RecipeRepository {
   }
 
   /// Crée une recette vide et renvoie son identifiant.
+  /// Une nouvelle recette, « à tester » tant qu'on ne l'a pas faite (saisie,
+  /// import, recette repérée dans un livre).
   Future<Recipe> create() async {
     final now = _clock();
-    final recipe = Recipe(id: newId(), createdAt: now, updatedAt: now);
+    final recipe = Recipe(
+      id: newId(),
+      status: RecipeStatus.toTest,
+      createdAt: now,
+      updatedAt: now,
+    );
     await _db.transaction(() => _write(recipe));
     return recipe;
   }
@@ -489,6 +496,11 @@ class RecipeRepository {
       search.copyWith(updatedAt: now, deletedAt: () => now),
     );
   }
+
+  /// Remet une recherche supprimée (« Annuler »).
+  Future<void> restoreSavedSearch(SavedSearch search) => putSavedSearch(
+    search.copyWith(updatedAt: _clock(), deletedAt: () => null),
+  );
 
   Future<void> putSavedSearch(SavedSearch search) => _db
       .into(_db.savedSearches)

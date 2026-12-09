@@ -29,7 +29,11 @@ void main() {
       final repo = app.services.recipes;
       final quiche = await repo.create();
       await repo.save(
-        quiche.copyWith(title: 'Quiche lorraine', servings: () => 6),
+        quiche.copyWith(
+          title: 'Quiche lorraine',
+          servings: () => 6,
+          status: () => RecipeStatus.validated,
+        ),
       );
     });
     await app.pump(tester);

@@ -30,6 +30,8 @@ Future<TestApp> library(
           prepMinutes: () => prep,
           cookMinutes: () => cook,
           rating: () => rating,
+          // Sans statut (une nouvelle recette est « à tester »).
+          status: () => null,
           equipmentIds: equipment,
           ingredients: [
             for (final (i, name) in ingredients.indexed)

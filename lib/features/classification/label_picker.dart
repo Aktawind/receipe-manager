@@ -55,9 +55,23 @@ class _LabelPickerDialogState extends ConsumerState<_LabelPickerDialog> {
   var _query = '';
 
   void _toggle(String id, bool on) {
+    final byId = {
+      for (final l in ref.read(labelsProvider).value ?? const <Label>[])
+        l.id: l,
+    };
     setState(() {
       if (on) {
         if (!_selected.contains(id)) _selected.add(id);
+        // Une sous-catégorie cochée coche aussi sa catégorie mère (et ainsi
+        // de suite) ; pas en filtre, où les catégories mères suffisent.
+        if (widget.allowCreate) {
+          var parent = byId[id]?.parentId;
+          final seen = <String>{};
+          while (parent != null && seen.add(parent)) {
+            if (!_selected.contains(parent)) _selected.add(parent);
+            parent = byId[parent]?.parentId;
+          }
+        }
       } else {
         _selected.remove(id);
       }

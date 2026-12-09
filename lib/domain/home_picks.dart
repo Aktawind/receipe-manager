@@ -6,7 +6,6 @@ import 'recipe.dart';
 /// Les rubriques de l'écran d'accueil, dans l'ordre de départ.
 enum HomeSection {
   today,
-  shortcuts,
   favorites,
   recent,
   seasonal,
@@ -64,7 +63,7 @@ abstract final class HomePicks {
           .take(limit)
           .toList();
 
-  /// Des recettes de saison (ou sans saison), tirées au sort une fois par
+  /// Des recettes de saison (ou « Toute saison »), tirées au sort une fois par
   /// jour : les mêmes toute la journée. [labels] : le classement de chaque
   /// recette.
   static List<Recipe> seasonal(

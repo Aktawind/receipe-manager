@@ -265,6 +265,8 @@ void main() {
   ) async {
     await setUpLibrary(tester);
     await openFilters(tester);
+    await tester.ensureVisible(find.text('Catégories'));
+    await settle(tester);
     await tester.tap(find.text('Catégories'));
     await settle(tester);
     expect(find.widgetWithText(CheckboxListTile, 'Plats'), findsOneWidget);

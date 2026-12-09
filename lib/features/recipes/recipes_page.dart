@@ -10,6 +10,7 @@ import 'list/filter_sheet.dart';
 import 'list/recipe_views.dart';
 import 'new_recipe_menu.dart';
 import 'recipe_providers.dart';
+import 'saved_searches.dart';
 
 class RecipesPage extends ConsumerStatefulWidget {
   const RecipesPage({super.key});
@@ -105,6 +106,12 @@ class _RecipesPageState extends ConsumerState<RecipesPage> {
               child: const Icon(Icons.filter_list),
             ),
             onPressed: () => showRecipeFilterSheet(context),
+          ),
+          IconButton(
+            key: const ValueKey('saved-searches-button'),
+            tooltip: l10n.savedSearches,
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: () => showSavedSearches(context),
           ),
           const _DisplayMenu(),
         ],

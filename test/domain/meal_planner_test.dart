@@ -39,10 +39,17 @@ void main() {
   final recipes = [
     recipe('Gratin', minutes: 60, seasons: [Season.winter]),
     recipe('Salade', minutes: 10, seasons: [Season.summer]),
-    recipe('Omelette', minutes: 15),
+    recipe('Omelette', minutes: 15, allSeasons: true),
+    // Sans saison : jamais proposée (retour du 2026-12-09).
+    recipe('Riz cantonais', minutes: 15),
     recipe('Soupe', minutes: 25, seasons: [Season.winter, Season.autumn]),
     recipe('Pâtes au pesto', allSeasons: true, minutes: 20),
-    recipe('Quiche', collections: ['rapide'], ingredients: '3 courgettes'),
+    recipe(
+      'Quiche',
+      seasons: [Season.autumn],
+      collections: ['rapide'],
+      ingredients: '3 courgettes',
+    ),
   ];
   const slot = PlannerSlot(weekday: 1, slotId: _dinner);
 
@@ -52,18 +59,21 @@ void main() {
     expect(Season.of(DateTime(2026, 7, 14)), Season.summer);
   });
 
-  test('temps et saison : sans durée ni saison, une recette convient', () {
-    final options = MealPlanner.candidates(
-      recipes,
-      slot,
-      season: Season.autumn,
-      random: Random(1),
-    );
-    expect(
-      {for (final r in options) r.title},
-      {'Omelette', 'Soupe', 'Pâtes au pesto', 'Quiche'},
-    );
-  });
+  test(
+    'temps et saison : sans durée, une recette convient ; sans saison, non',
+    () {
+      final options = MealPlanner.candidates(
+        recipes,
+        slot,
+        season: Season.autumn,
+        random: Random(1),
+      );
+      expect(
+        {for (final r in options) r.title},
+        {'Omelette', 'Soupe', 'Pâtes au pesto', 'Quiche'},
+      );
+    },
+  );
 
   test('collection et ingrédients à écouler', () {
     final rapide = MealPlanner.candidates(
@@ -178,9 +188,9 @@ void main() {
 
   test('les types de plat du créneau', () {
     final breakfast = [
-      recipe('Tarte aux pommes', collections: ['dessert']),
-      recipe('Choucroute', collections: ['plat']),
-      recipe('Porridge', collections: ['petit-dej']),
+      recipe('Tarte aux pommes', collections: ['dessert'], allSeasons: true),
+      recipe('Choucroute', collections: ['plat'], allSeasons: true),
+      recipe('Porridge', collections: ['petit-dej'], allSeasons: true),
     ];
     const morning = PlannerSlot(weekday: 7, slotId: 'matin', minutes: null);
     expect(
