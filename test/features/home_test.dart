@@ -87,18 +87,20 @@ void main() {
 
   testWidgets('personnaliser : cacher une rubrique', (tester) async {
     final app = await open(tester);
-    expect(find.byKey(const ValueKey('home-shortcut-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-favorites')), findsOneWidget);
+    // Plus de raccourcis (retour du 2026-12-09).
+    expect(find.byKey(const ValueKey('home-shortcut-new')), findsNothing);
     // Réglages (roue dentée) → Écran d'accueil.
     await openSettings(tester);
     await scrollTo(tester, find.byKey(const ValueKey('settings-home')));
     await tester.tap(find.byKey(const ValueKey('settings-home')));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('home-section-shortcuts')));
+    await tester.tap(find.byKey(const ValueKey('home-section-favorites')));
     await settle(tester);
     await goBack(tester);
     await goBack(tester);
-    expect(find.byKey(const ValueKey('home-shortcut-new')), findsNothing);
-    expect(app.prefs.getStringList('home_sections'), contains('shortcuts:0'));
+    expect(find.byKey(const ValueKey('home-favorites')), findsNothing);
+    expect(app.prefs.getStringList('home_sections'), contains('favorites:0'));
   });
 
   testWidgets('les statistiques, depuis l’accueil', (tester) async {
@@ -111,7 +113,9 @@ void main() {
           await repo.save(
             r.copyWith(
               title: title,
-              status: title == 'Crêpes' ? () => RecipeStatus.toTest : null,
+              status: () => title == 'Crêpes'
+                  ? RecipeStatus.toTest
+                  : RecipeStatus.validated,
             ),
           );
           if (title == 'Quiche') {

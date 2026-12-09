@@ -6,6 +6,7 @@ import '../../data/app_services.dart';
 import '../../domain/planning.dart';
 import '../../domain/recipe.dart';
 import '../../l10n/app_localizations.dart';
+import '../recipes/recipe_photo.dart';
 import '../recipes/recipe_providers.dart';
 import '../recipes/recipe_scale.dart';
 
@@ -150,6 +151,157 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       ],
     );
 
+    // Choisir une recette : presque tout l'écran, pour voir beaucoup de
+    // recettes (et leurs photos) d'un coup.
+    final choosing = !_editing && !_isNote;
+    final screen = MediaQuery.sizeOf(context).height;
+    final content = Column(
+      mainAxisSize: choosing ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _editing
+              ? (widget.meal!.isRecipe
+                    ? l10n.editMealQuantities
+                    : l10n.editMealNote)
+              : l10n.addMealTo(widget.slot.name),
+          style: theme.textTheme.titleLarge,
+        ),
+        Text(day, style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 12),
+        if (!_editing)
+          SegmentedButton<_Kind>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: _Kind.recipe,
+                label: Text(
+                  l10n.mealRecipe,
+                  key: const ValueKey('meal-kind-recipe'),
+                ),
+              ),
+              ButtonSegment(
+                value: _Kind.toTest,
+                label: Text(
+                  l10n.statusToTest,
+                  key: const ValueKey('meal-kind-to-test'),
+                ),
+              ),
+              ButtonSegment(
+                value: _Kind.note,
+                label: Text(
+                  l10n.mealNote,
+                  key: const ValueKey('meal-kind-note'),
+                ),
+              ),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (value) => setState(() {
+              _kind = value.single;
+              // Une recette choisie hors des « à tester » n'y est plus.
+              if (_kind == _Kind.toTest &&
+                  _recipe?.status != RecipeStatus.toTest) {
+                _recipe = null;
+              }
+            }),
+          ),
+        const SizedBox(height: 12),
+        if (_isNote || _editing && !widget.meal!.isRecipe)
+          TextField(
+            key: const ValueKey('meal-note'),
+            controller: _note,
+            autofocus: !_editing,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l10n.mealNote,
+              hintText: l10n.mealNoteHint,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (_) => setState(() {}),
+          )
+        else if (_editing)
+          servingsRow()
+        else ...[
+          TextField(
+            key: const ValueKey('meal-recipe-search'),
+            decoration: InputDecoration(
+              hintText: l10n.searchRecipes,
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ListView(
+              children: [
+                if (shown.isEmpty && _kind == _Kind.toTest)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.mealNoRecipeToTest),
+                  ),
+                for (final recipe in shown)
+                  ListTile(
+                    key: ValueKey('meal-recipe-${recipe.id}'),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    selected: _recipe?.id == recipe.id,
+                    // La recette choisie : entourée, avec ✓.
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: _recipe?.id == recipe.id
+                          ? BorderSide(
+                              color: theme.colorScheme.primary,
+                              width: 2,
+                            )
+                          : BorderSide.none,
+                    ),
+                    // La photo de la recette, en carré.
+                    leading: SizedBox.square(
+                      dimension: 56,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: RecipePhoto(
+                          photo: recipe.mainPhoto,
+                          decodeWidth: 168,
+                          iconSize: 24,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      recipe.title.trim().isEmpty
+                          ? l10n.untitledRecipe
+                          : recipe.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: _recipe?.id == recipe.id
+                        ? Icon(
+                            Icons.check_circle,
+                            color: theme.colorScheme.primary,
+                          )
+                        : null,
+                    onTap: () => setState(() {
+                      _recipe = recipe;
+                      _servings = recipe.servings;
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          if (recipeChosen) servingsRow(),
+        ],
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const ValueKey('meal-save'),
+          onPressed: canSave ? _save : null,
+          child: Text(_editing ? l10n.save : l10n.addMeal),
+        ),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -159,126 +311,14 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
             MediaQuery.viewInsetsOf(context).bottom +
             MediaQuery.paddingOf(context).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            _editing
-                ? (widget.meal!.isRecipe
-                      ? l10n.editMealQuantities
-                      : l10n.editMealNote)
-                : l10n.addMealTo(widget.slot.name),
-            style: theme.textTheme.titleLarge,
-          ),
-          Text(day, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 12),
-          if (!_editing)
-            SegmentedButton<_Kind>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: _Kind.recipe,
-                  label: Text(
-                    l10n.mealRecipe,
-                    key: const ValueKey('meal-kind-recipe'),
-                  ),
-                ),
-                ButtonSegment(
-                  value: _Kind.toTest,
-                  label: Text(
-                    l10n.statusToTest,
-                    key: const ValueKey('meal-kind-to-test'),
-                  ),
-                ),
-                ButtonSegment(
-                  value: _Kind.note,
-                  label: Text(
-                    l10n.mealNote,
-                    key: const ValueKey('meal-kind-note'),
-                  ),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (value) => setState(() {
-                _kind = value.single;
-                // Une recette choisie hors des « à tester » n'y est plus.
-                if (_kind == _Kind.toTest &&
-                    _recipe?.status != RecipeStatus.toTest) {
-                  _recipe = null;
-                }
-              }),
-            ),
-          const SizedBox(height: 12),
-          if (_isNote || _editing && !widget.meal!.isRecipe)
-            TextField(
-              key: const ValueKey('meal-note'),
-              controller: _note,
-              autofocus: !_editing,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.mealNote,
-                hintText: l10n.mealNoteHint,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
+      child: choosing
+          // Clavier ouvert (recherche) : la liste raccourcit d'autant.
+          ? SizedBox(
+              height: (screen * 0.85 - MediaQuery.viewInsetsOf(context).bottom)
+                  .clamp(240, screen),
+              child: content,
             )
-          else if (_editing)
-            servingsRow()
-          else ...[
-            TextField(
-              key: const ValueKey('meal-recipe-search'),
-              decoration: InputDecoration(
-                hintText: l10n.searchRecipes,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (value) => setState(() => _query = value),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 260,
-              child: ListView(
-                children: [
-                  if (shown.isEmpty && _kind == _Kind.toTest)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(l10n.mealNoRecipeToTest),
-                    ),
-                  for (final recipe in shown)
-                    ListTile(
-                      key: ValueKey('meal-recipe-${recipe.id}'),
-                      dense: true,
-                      selected: _recipe?.id == recipe.id,
-                      leading: Icon(
-                        _recipe?.id == recipe.id
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                      ),
-                      title: Text(
-                        recipe.title.trim().isEmpty
-                            ? l10n.untitledRecipe
-                            : recipe.title,
-                      ),
-                      onTap: () => setState(() {
-                        _recipe = recipe;
-                        _servings = recipe.servings;
-                      }),
-                    ),
-                ],
-              ),
-            ),
-            if (recipeChosen) servingsRow(),
-          ],
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const ValueKey('meal-save'),
-            onPressed: canSave ? _save : null,
-            child: Text(_editing ? l10n.save : l10n.addMeal),
-          ),
-        ],
-      ),
+          : content,
     );
   }
 }

@@ -328,8 +328,9 @@ class PlannerSetup {
 /// écouler ; et des accompagnements de saison pour compléter un repas.
 abstract final class MealPlanner {
   /// Les recettes possibles pour [slot] : pas plus longues que le temps
-  /// disponible (une recette sans durée convient), de [season] (une recette
-  /// sans saison convient), de la collection demandée ; celles qui
+  /// disponible (une recette sans durée convient), de [season] (ou « Toute
+  /// saison » ; une recette sans saison ne convient pas), de la collection
+  /// demandée ; celles qui
   /// utilisent le plus d'ingrédients de [useUp] d'abord, les autres dans un
   /// ordre tiré au sort ([random]). [categories] : les types de plat du
   /// créneau (sous-catégories comprises) ; vide = tous.
@@ -374,19 +375,16 @@ abstract final class MealPlanner {
     Set<String> seasonIds,
     String allSeasons,
   ) {
-    final own = recipe.labelIds.where(seasonIds.contains).toSet();
-    if (own.isEmpty || recipe.labelIds.contains(allSeasons)) return true;
-    return own.contains(season.labelId);
+    if (recipe.labelIds.contains(allSeasons)) return true;
+    return recipe.labelIds.contains(season.labelId);
   }
 
-  /// Une recette de classement [labelIds] convient-elle à [season] ? Sans
-  /// saison, ou « Toute saison » : oui.
+  /// Une recette de classement [labelIds] convient-elle à [season] ? Rangée
+  /// dans cette saison ou « Toute saison » : oui ; sans saison : non (retour
+  /// du 2026-12-09).
   static bool fitsSeason(Iterable<String> labelIds, Season season) {
-    final seasons = {for (final s in Season.values) s.labelId};
-    final own = labelIds.where(seasons.contains).toSet();
     final all = Label.idFor(LabelKind.season, DefaultLabels.allSeasons);
-    if (own.isEmpty || labelIds.contains(all)) return true;
-    return own.contains(season.labelId);
+    return labelIds.contains(all) || labelIds.contains(season.labelId);
   }
 
   /// Une recette par repas à prévoir, sans en prendre deux fois la même

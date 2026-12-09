@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recettes/domain/default_labels.dart';
 import 'package:recettes/domain/home_picks.dart';
+import 'package:recettes/domain/label.dart';
 import 'package:recettes/domain/meal_planner.dart';
 import 'package:recettes/domain/recipe.dart';
 
@@ -40,6 +42,9 @@ void main() {
       final labels = {
         'r0': [Season.summer.labelId],
         'r1': [Season.autumn.labelId],
+        // Les autres : toute saison, sauf r2 (sans saison).
+        for (var i = 3; i < 30; i++)
+          'r$i': [Label.idFor(LabelKind.season, DefaultLabels.allSeasons)],
       };
       final morning = HomePicks.seasonal(
         recipes,
@@ -54,13 +59,13 @@ void main() {
       expect([for (final r in morning) r.id], [for (final r in evening) r.id]);
       expect(morning, hasLength(HomePicks.limit));
       final all = HomePicks.seasonal(
-        recipes.take(3).toList(),
+        recipes.take(4).toList(),
         labels,
         day: DateTime(2026, 11, 11),
       );
-      // r0 (été) n'est pas proposée en novembre ; r1 (automne) et r2 (sans
-      // saison) le sont.
-      expect({for (final r in all) r.id}, {'r1', 'r2'});
+      // r0 (été) et r2 (sans saison) ne sont pas proposées en novembre ; r1
+      // (automne) et r3 (toute saison) le sont.
+      expect({for (final r in all) r.id}, {'r1', 'r3'});
     },
   );
 

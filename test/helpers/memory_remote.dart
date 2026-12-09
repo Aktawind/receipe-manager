@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:recettes/data/sync/drive_remote.dart';
@@ -18,6 +19,9 @@ class MemoryRemote implements DriveFolder {
 
   /// Chemins dont la lecture échoue (réseau coupé…).
   final Set<String> failingReads = {};
+
+  /// Pas de réseau : chaque envoi échoue comme sur un téléphone hors ligne.
+  bool offline = false;
 
   @override
   Future<RemoteChanges> changes(String? token) async {
@@ -45,6 +49,12 @@ class MemoryRemote implements DriveFolder {
 
   @override
   Future<String> write(String path, Uint8List bytes) async {
+    if (offline) {
+      throw const SocketException(
+        "Failed host lookup: 'www.googleapis.com' (OS Error: No address "
+        'associated with hostname, errno = 7)',
+      );
+    }
     calls.add('write $path');
     // Comme Drive : on n'écrit que dans les dossiers que l'app crée.
     final folder = path.split('/').first;

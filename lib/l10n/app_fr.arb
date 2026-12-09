@@ -1103,8 +1103,6 @@
   },
   "homeToday": "Aujourd'hui",
   "homeNothingToday": "Rien de prévu aujourd'hui.",
-  "homeShortcuts": "Raccourcis",
-  "homeShoppingLists": "Listes de courses",
   "homeFavorites": "Favoris",
   "homeFavoritesEmpty": "Touche ♡ sur une recette pour la retrouver ici.",
   "homeRecent": "Consultées récemment",
@@ -1247,5 +1245,7 @@
   "@removeCheckedCount": {"placeholders": {"count": {"type": "int"}}},
   "statsInSeason": "De saison",
   "statsInSeasonNamed": "De saison ({season})",
-  "@statsInSeasonNamed": {"placeholders": {"season": {"type": "String"}}}
+  "@statsInSeasonNamed": {"placeholders": {"season": {"type": "String"}}},
+  "syncStatusOffline": "Pas de réseau pour la dernière synchronisation : elle reprendra toute seule.",
+  "syncResultOffline": "Pas de réseau : la synchronisation se fera plus tard."
 }
