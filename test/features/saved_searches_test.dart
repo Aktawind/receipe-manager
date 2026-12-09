@@ -46,13 +46,14 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'Express');
     await tester.tap(find.text('Valider'));
     await settle(tester);
-    expect(find.widgetWithText(InputChip, 'Express'), findsOneWidget);
+    expect(find.text('Mes recherches (1)'), findsOneWidget);
     // Dans la base (synchronisée), plus sur l'appareil.
     final saved = (await tester.runAsync(
       app.services.recipes.getAllSavedSearches,
     ))!;
     expect(saved.single.name, 'Express');
     expect(saved.single.filter.times.total, 30);
+    final id = saved.single.id;
 
     // Tout effacer : les deux recettes reviennent.
     await tester.tap(find.text('Tout effacer'));
@@ -61,27 +62,39 @@ void main() {
     await settle(tester);
     expect(find.text('Pot-au-feu'), findsOneWidget);
 
-    // Un appui sur « Express » : la recherche revient, le filtre se ferme.
-    await openFilters();
-    await tester.tap(find.widgetWithText(InputChip, 'Express'));
+    // Le bouton 🔖 de la barre : la liste, avec ce que fait chaque recherche.
+    await tester.tap(find.byKey(const ValueKey('saved-searches-button')));
+    await settle(tester);
+    expect(find.text('Express'), findsOneWidget);
+    expect(find.text('Durée totale, au plus 30 min'), findsOneWidget);
+
+    // Supprimée par mégarde : « Annuler » la remet.
+    await tester.tap(find.byKey(ValueKey('saved-search-delete-$id')));
+    await settle(tester);
+    expect(find.byKey(ValueKey('saved-search-$id')), findsNothing);
+    expect(find.text('« Express » supprimée'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('saved-search-undo')));
+    await settle(tester);
+    expect(find.byKey(ValueKey('saved-search-$id')), findsOneWidget);
+    final back = (await tester.runAsync(
+      app.services.recipes.getAllSavedSearches,
+    ))!;
+    expect(back.single.isDeleted, isFalse);
+
+    // Un appui sur « Express » : la recherche s'applique, la liste se ferme.
+    await tester.tap(find.text('Express'));
     await settle(tester);
     expect(find.text('Omelette'), findsOneWidget);
     expect(find.text('Pot-au-feu'), findsNothing);
     expect(find.text('Effacer les filtres'), findsOneWidget);
 
-    // Supprimée par mégarde (la petite croix) : « Annuler » la remet.
+    // Depuis le filtre aussi : « Mes recherches (1) » → la liste.
     await openFilters();
-    await tester.tap(find.byTooltip('Supprimer cette recherche'));
+    await tester.tap(find.byKey(const ValueKey('saved-searches-open')));
     await settle(tester);
-    expect(find.widgetWithText(InputChip, 'Express'), findsNothing);
-    expect(find.text('« Express » supprimée'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('saved-search-undo')));
+    await tester.tap(find.text('Express'));
     await settle(tester);
-    expect(find.widgetWithText(InputChip, 'Express'), findsOneWidget);
-    expect(find.byKey(const ValueKey('saved-search-deleted')), findsNothing);
-    final back = (await tester.runAsync(
-      app.services.recipes.getAllSavedSearches,
-    ))!;
-    expect(back.single.isDeleted, isFalse);
+    // Le filtre s'est fermé avec la liste.
+    expect(find.text('Terminé'), findsNothing);
   });
 }

@@ -1249,5 +1249,8 @@
   "syncStatusOffline": "Pas de réseau pour la dernière synchronisation : elle reprendra toute seule.",
   "syncResultOffline": "Pas de réseau : la synchronisation se fera plus tard.",
   "savedSearchDeleted": "« {name} » supprimée",
-  "@savedSearchDeleted": {"placeholders": {"name": {"type": "String"}}}
+  "@savedSearchDeleted": {"placeholders": {"name": {"type": "String"}}},
+  "savedSearchesCount": "{count, plural, =0{Mes recherches} other{Mes recherches ({count})}}",
+  "@savedSearchesCount": {"placeholders": {"count": {"type": "int"}}},
+  "savedSearchSaveCurrent": "Enregistrer cette recherche"
 }

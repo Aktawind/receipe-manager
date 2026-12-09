@@ -525,8 +525,8 @@ synchronisation en haut ; repas du jour en cartes compactes à l'accueil.
 1.1.4 (retours du 2026-12-09) : recettes sans saison jamais « de saison » ; ligne vide gardée
 dans les ingrédients ; majuscules ; sous-catégorie → catégorie mère ; nouvelle recette « à
 tester » ; plus de raccourcis à l'accueil ; choix d'un repas en grand avec photos ; synchro sans
-réseau hors du journal des erreurs ; « Annuler » après la suppression d'une recherche
-enregistrée.
+réseau hors du journal des erreurs ; recherches enregistrées en liste (🔖), avec résumé et
+« Annuler » après une suppression.
 
 ## Plus tard, si besoin
 
